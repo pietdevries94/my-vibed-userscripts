@@ -56,7 +56,10 @@ function headingsWithoutWordArt(): string[] {
     .map((heading) => `no WordArt on "${heading.textContent.trim().slice(0, 30)}"`);
 }
 
-/** No WordArt drawing touches its canvas's left or right edge: a drawing narrower than its text. */
+/**
+ * No WordArt drawing has ink on both its canvas's left and right edges: a drawing narrower
+ * than its text. A shadow may reach one edge, as it does on makewordart.com.
+ */
 function clippedWordArt(): string[] {
   return [...document.querySelectorAll<HTMLElement>("[data-wordart]")].flatMap((heading) => {
     const canvas = heading.querySelector("[aria-hidden]")?.shadowRoot?.querySelector("canvas");
@@ -69,7 +72,7 @@ function clippedWordArt(): string[] {
         .getImageData(column, 0, 1, canvas.height)
         .data.some((value, index) => index % 4 === 3 && value > 0),
     );
-    return edges.some(Boolean)
+    return edges.every(Boolean)
       ? [`WordArt cut off: "${heading.textContent?.trim().slice(0, 30) ?? ""}"`]
       : [];
   });
