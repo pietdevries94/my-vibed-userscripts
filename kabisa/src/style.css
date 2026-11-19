@@ -1,2 +1,429 @@
-/* Windows 98 mode. Rules build on shared/styles/win98/tokens.css, which main.ts adds first.
-   Page rules are scoped to html[data-kabisa-win98="<page type>"]. */
+/* Windows 98 mode for kabisa.nl. Rules build on shared/styles/win98/tokens.css, which main.ts
+   adds first. windows-98-mode.ts marks <html> with the page type (data-kabisa-win98), each
+   top-level section with .kabisa98-window and its title (data-kabisa98-title), and draws h1
+   and h2 as WordArt. The page is a teal desktop; the header is a browser window's title and
+   menu bar; every section and the footer is a window on the desktop. */
+
+:root[data-kabisa-win98] {
+  --kabisa98-header-height: 46px;
+  --kabisa98-window-margin: 16px;
+  --kabisa98-window-controls: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='14' shape-rendering='crispEdges'%3E%3Cdefs%3E%3Cg id='b'%3E%3Crect width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M0 0h15v1H1v12H0z' fill='%23fff'/%3E%3Cpath d='M15 0h1v14H0v-1h15z' fill='%230a0a0a'/%3E%3Cpath d='M1 1h13v1H2v10H1z' fill='%23dfdfdf'/%3E%3Cpath d='M14 1h1v12H1v-1h13z' fill='%23808080'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' x='16'/%3E%3Cuse href='%23b' x='34'/%3E%3Crect x='4' y='9' width='6' height='2'/%3E%3Cpath d='M19 2h9v9h-9zM20 4v6h7V4z' fill-rule='evenodd'/%3E%3Cpath d='M38 3h2l2 2 2-2h2l-3 3.5 3 3.5h-2l-2-2-2 2h-2l3-3.5z'/%3E%3C/svg%3E");
+
+  & body {
+    background: var(--win98-desktop) !important;
+    color: var(--win98-text);
+    -webkit-font-smoothing: none;
+  }
+
+  /* One font and size for all text; icon fonts and SVG keep theirs. */
+  &
+    body
+    :not(
+      i,
+      svg,
+      svg *,
+      [class*="icon"],
+      [class*="fa-"],
+      [class*="eicon"],
+      [data-wordart],
+      [data-wordart] *
+    ) {
+    font-family: var(--win98-font) !important;
+    font-size: var(--win98-font-size) !important;
+    font-weight: 400;
+    line-height: normal !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    text-shadow: none !important;
+  }
+
+  & b,
+  & strong {
+    font-weight: 700 !important;
+  }
+
+  & a {
+    color: var(--win98-link);
+  }
+
+  /* No rounded corners or soft shadows anywhere. */
+  & body *,
+  & body *::before,
+  & body *::after {
+    border-radius: 0 !important;
+  }
+
+  &
+    body
+    :not(
+      .kabisa98-window,
+      .elementor-button,
+      .kabisa98-window img,
+      .jet-listing-grid__item .elementor > :is(.e-con, .elementor-section),
+      input,
+      textarea,
+      select,
+      button
+    ) {
+    box-shadow: none !important;
+  }
+
+  /* Header: the sticky copy is the browser's title and menu bar; the others go. */
+  & .elementor-location-header > section:not(.elementor-sticky) {
+    display: none !important;
+  }
+
+  & .elementor-location-header > .elementor-sticky__spacer {
+    height: var(--kabisa98-header-height) !important;
+    min-height: 0 !important;
+  }
+
+  & .elementor-location-header > .elementor-sticky--active {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 22px 3px 3px !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-window) !important;
+
+    /* The title bar, with the window's buttons on its right. */
+    &::before {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      left: 3px;
+      height: var(--win98-title-height);
+      padding: 0 3px;
+      background:
+        var(--kabisa98-window-controls) right 2px center / 50px 14px no-repeat,
+        var(--win98-title);
+      color: var(--win98-highlight);
+      content: "Kabisa Software Artisans";
+      font: 700 var(--win98-font-size) / var(--win98-title-height) var(--win98-font);
+    }
+
+    & > .elementor-container {
+      min-height: 0 !important;
+      height: 21px;
+      max-width: none !important;
+      align-items: center;
+    }
+
+    & .elementor-column,
+    & .elementor-widget-wrap {
+      min-height: 0 !important;
+      padding: 0 !important;
+      align-items: center;
+    }
+
+    & .elementor-widget {
+      margin: 0 !important;
+    }
+  }
+
+  /* The logo: a small black mark at the menu bar's start. */
+  & .elementor-location-header .elementor-widget-theme-site-logo {
+    width: auto !important;
+    padding: 0 6px;
+
+    & img {
+      width: auto !important;
+      height: 16px !important;
+      filter: brightness(0);
+    }
+  }
+
+  /* The menu bar: logo, menu items, then the contact link and languages at the end. */
+  & .elementor-location-header > .elementor-sticky--active > .elementor-container {
+    justify-content: flex-start;
+    gap: 6px;
+
+    & > .elementor-column {
+      width: auto !important;
+      flex: none;
+    }
+
+    & > .elementor-column:has(.jet-menu) {
+      flex: 1;
+    }
+  }
+
+  /* Menu items: plain text; the hovered one is navy. */
+  & .elementor-location-header .jet-menu {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start !important;
+    gap: 0;
+    padding: 0 !important;
+    background: none !important;
+  }
+
+  & .elementor-location-header .jet-menu > .jet-menu-item > a {
+    height: 19px;
+    margin: 0 !important;
+    padding: 0 7px !important;
+    border: 0 !important;
+    background: none !important;
+    color: var(--win98-text) !important;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--win98-navy) !important;
+      color: var(--win98-highlight) !important;
+    }
+
+    /* The jobs count, a green dot on the site: "(2)" after the label. */
+    &::after {
+      position: static !important;
+      width: auto !important;
+      height: auto !important;
+      padding: 0 0 0 2px !important;
+      background: none !important;
+      color: inherit !important;
+      font: inherit !important;
+    }
+  }
+
+  & .elementor-location-header .jet-menu-item :is(.jet-dropdown-arrow, .jet-menu-badge) {
+    display: none !important;
+  }
+
+  /* "Get in touch!" and the phone link, as a link in the menu bar. */
+  & .elementor-location-header .phone-cta {
+    margin: 0 !important;
+
+    &::before {
+      top: 0 !important;
+      color: var(--win98-text) !important;
+      font: var(--win98-font-size) var(--win98-font) !important;
+    }
+  }
+
+  & .elementor-location-header .elementor-icon-list-item a {
+    color: var(--win98-link) !important;
+    text-decoration: underline;
+  }
+
+  & .elementor-location-header .elementor-icon-list-icon {
+    display: none !important;
+  }
+
+  /* Languages: two small flags. */
+  & .elementor-location-header .wpml-ls :is(ul, li, a) {
+    display: flex;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 2px;
+    align-items: center;
+  }
+
+  & .elementor-location-header .wpml-ls img {
+    width: 16px !important;
+    height: 11px !important;
+    border: 0 !important;
+  }
+
+  /* Sections and the footer: windows on the desktop, with the section's heading as title. */
+  & .kabisa98-window,
+  & .elementor-location-footer > .elementor-section {
+    position: relative;
+    overflow: clip;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: var(--kabisa98-window-margin) !important;
+    padding: calc(var(--win98-title-height) + 12px) 12px 12px !important;
+    min-height: 0 !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-window) !important;
+
+    &::before {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      left: 3px;
+      height: var(--win98-title-height);
+      padding: 0 56px 0 3px;
+      overflow: hidden;
+      background:
+        var(--kabisa98-window-controls) right 2px center / 50px 14px no-repeat,
+        var(--win98-title);
+      color: var(--win98-highlight);
+      content: attr(data-kabisa98-title);
+      font: 700 var(--win98-font-size) / var(--win98-title-height) var(--win98-font);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      /* Elementor draws section overlays with ::before; the title bar is none of that. */
+      bottom: auto !important;
+      width: auto !important;
+      opacity: 1 !important;
+      mix-blend-mode: normal !important;
+      filter: none !important;
+      transition: none !important;
+      z-index: 1;
+    }
+  }
+
+  & .elementor-location-footer > .elementor-section::before {
+    content: "Kabisa";
+  }
+
+  /* Section backgrounds, overlays and dividers give way to the window face. */
+  & .kabisa98-window :is(.elementor-background-overlay, .elementor-shape, .e-con-inner::before),
+  & .kabisa98-window::after {
+    display: none !important;
+  }
+
+  /* Backgrounds inside a window go, except a listing card's picture. */
+  &
+    .kabisa98-window
+    :is(.e-con, .e-con-inner, .elementor-section, .elementor-column, .elementor-widget-wrap):not(
+      .jet-listing-grid__item *
+    ) {
+    background: none !important;
+  }
+
+  & .kabisa98-window .e-con.e-child:not(.jet-listing-grid__item *),
+  & .kabisa98-window .elementor-widget {
+    min-height: 0 !important;
+  }
+
+  /* Elementor's section spacing, often 100px and more, gives way to a dialog's spacing. */
+  & .kabisa98-window,
+  & .kabisa98-window .e-con:not(.jet-listing-grid__item *) {
+    --padding-top: 6px !important;
+    --padding-bottom: 6px !important;
+    --min-height: 0 !important;
+  }
+
+  /* Headings below the WordArt: 13px bold, as a page title. */
+  & :is(h3, h4, h5, h6),
+  & :is(h3, h4, h5, h6) * {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--win98-text) !important;
+  }
+
+  & :is(h1, h2) {
+    margin: 0 0 8px !important;
+    color: var(--win98-text) !important;
+  }
+
+  & h1[data-wordart] {
+    font-size: 48px !important;
+  }
+
+  & h2[data-wordart] {
+    font-size: 28px !important;
+  }
+
+  /* Body text in the black of a dialog. */
+  & .kabisa98-window :is(p, li, span, .elementor-text-editor, .elementor-widget-text-editor) {
+    color: var(--win98-text) !important;
+  }
+
+  /* Buttons: Windows 98 push buttons. */
+  & .elementor-button {
+    display: inline-flex !important;
+    min-width: var(--win98-button-min-width);
+    height: var(--win98-button-height);
+    padding: 0 10px !important;
+    align-items: center;
+    justify-content: center;
+    border: 0 !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-raised) !important;
+    color: var(--win98-text) !important;
+    text-decoration: none !important;
+
+    &:active {
+      padding: 1px 9px 0 11px !important;
+      box-shadow: var(--win98-pressed) !important;
+    }
+
+    & .elementor-button-icon {
+      display: none !important;
+    }
+
+    & * {
+      color: var(--win98-text) !important;
+    }
+  }
+
+  /* Forms: white sunken fields, black labels, a push button to send. */
+  &
+    :is(
+      input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"]),
+      textarea,
+      select
+    ) {
+    min-height: var(--win98-field-height);
+    padding: 3px 4px !important;
+    border: 0 !important;
+    background: var(--win98-field-face) !important;
+    box-shadow: var(--win98-sunken) !important;
+    color: var(--win98-text) !important;
+  }
+
+  & :is(label, .jet-form-builder__label, .jet-form-builder__label-text) {
+    color: var(--win98-text) !important;
+  }
+
+  & input[type="checkbox"] {
+    appearance: none;
+    width: var(--win98-checkbox-size) !important;
+    height: var(--win98-checkbox-size) !important;
+    margin: 0 4px 0 0;
+    background: var(--win98-field-face) !important;
+    box-shadow: var(--win98-sunken) !important;
+
+    &:checked {
+      background: var(--win98-check) center / 7px 7px no-repeat var(--win98-field-face) !important;
+    }
+  }
+
+  & :is(button[type="submit"], input[type="submit"], .jet-form-builder__submit) {
+    min-width: var(--win98-button-min-width);
+    height: var(--win98-button-height);
+    padding: 0 10px !important;
+    border: 0 !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-default) !important;
+    color: var(--win98-text) !important;
+
+    &:active {
+      box-shadow: var(--win98-pressed) !important;
+    }
+  }
+
+  /* Pictures sit in a sunken frame. */
+  & .kabisa98-window img {
+    padding: 2px;
+    background: var(--win98-field-face);
+    box-shadow: var(--win98-sunken) !important;
+  }
+
+  /* Listing cards, such as the cases: raised tiles with the caption under the picture. */
+  & .jet-listing-grid__item .elementor > :is(.e-con, .elementor-section) {
+    padding: 4px !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-raised) !important;
+  }
+
+  & .jet-listing-grid__item :is(.elementor-background-overlay, .e-con::before) {
+    display: none !important;
+  }
+
+  & .jet-listing-grid__item :is(h1, h2, h3, h4, h5, h6, p, span, a) {
+    color: var(--win98-text) !important;
+  }
+
+  /* The footer's text and links. */
+  & .elementor-location-footer :is(p, li, span, h3, h4) {
+    color: var(--win98-text) !important;
+  }
+
+  & .elementor-location-footer a {
+    color: var(--win98-link) !important;
+  }
+}

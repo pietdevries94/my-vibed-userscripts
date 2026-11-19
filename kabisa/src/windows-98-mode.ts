@@ -1,0 +1,68 @@
+// Windows 98 mode's page work, for the stylesheet: the page type on <html>, a window per
+// top-level section with its first heading as the window title, and WordArt headings.
+import type { WordArtEntry } from "../../shared/runtime/wordart/wordart.ts";
+import type { WordArtStyle } from "../../shared/runtime/wordart/wordart-styles.ts";
+import { pageType } from "./page-type.ts";
+import { showAsWordArt } from "../../shared/runtime/wordart/wordart.ts";
+
+/** The attribute on <html> that holds the page type. */
+const PAGE_ATTRIBUTE = "data-kabisa-win98";
+const WINDOW_CLASS = "kabisa98-window";
+const WINDOW_TITLE_ATTRIBUTE = "data-kabisa98-title";
+/** An Elementor section that holds others, or an old-style top section. */
+const SECTION_SELECTOR = ".e-con.e-parent, .elementor-section.elementor-top-section";
+const HEADER_SELECTOR = ".elementor-location-header";
+/** The page title's WordArt; section headings take the others in turn. */
+const PAGE_TITLE_STYLE: WordArtStyle = "rainbow";
+const SECTION_HEADING_STYLES: readonly WordArtStyle[] = [
+  "superhero",
+  "horizon",
+  "purple",
+  "red-blue",
+  "blues",
+  "sunset",
+  "gray-block",
+  "aqua",
+];
+
+/** Sections that sit in no other section and outside the header: each becomes a window. */
+function topLevelSections(document: Document): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(SECTION_SELECTOR)].filter(
+    (section) =>
+      section.parentElement?.closest(SECTION_SELECTOR) === null &&
+      section.closest(HEADER_SELECTOR) === null,
+  );
+}
+
+function markWindows(document: Document): void {
+  for (const section of topLevelSections(document)) {
+    section.classList.add(WINDOW_CLASS);
+    const heading = section.querySelector("h1, h2, h3");
+    const title = heading?.textContent?.replaceAll(/\s+/gu, " ").trim() ?? "";
+    section.setAttribute(WINDOW_TITLE_ATTRIBUTE, title);
+  }
+}
+
+/** The page's h1 and h2 outside the header and footer, each with its WordArt style. */
+function headingWordArts(document: Document): WordArtEntry[] {
+  const headings = [...document.querySelectorAll<HTMLElement>("h1, h2")].filter(
+    (heading) => heading.closest(`${HEADER_SELECTOR}, .elementor-location-footer`) === null,
+  );
+  let sectionHeadingCount = 0;
+  return headings.map((element) => {
+    if (element.localName === "h1") {
+      return { element, style: PAGE_TITLE_STYLE };
+    }
+    const style = SECTION_HEADING_STYLES[sectionHeadingCount % SECTION_HEADING_STYLES.length];
+    sectionHeadingCount += 1;
+    return { element, style: style ?? PAGE_TITLE_STYLE };
+  });
+}
+
+function startWindows98Mode(document: Document, location: { pathname: string }): void {
+  document.documentElement.setAttribute(PAGE_ATTRIBUTE, pageType(location.pathname));
+  markWindows(document);
+  void showAsWordArt(headingWordArts(document));
+}
+
+export { startWindows98Mode, topLevelSections };

@@ -30,17 +30,24 @@ interface WordArtDrawing {
   pixelRatio: number;
 }
 
-/** The text's box in the style's SVG, measured as the browser lays it out. */
-function measureText(document: Document, markup: string): Size {
+/**
+ * Each text's box in its style's SVG, measured as the browser lays it out. All in one layout:
+ * on a page with much CSS, a layout per text after each change costs seconds.
+ */
+function measureTexts(document: Document, markups: string[]): Size[] {
   const host = document.createElement("div");
   host.style.cssText = "position: fixed; left: -100000px; top: 0; visibility: hidden;";
   const root = host.attachShadow({ mode: "closed" });
-  root.innerHTML = markup.replace("<svg ", `<svg ${MEASURING_SIZE} `);
+  root.innerHTML = markups
+    .map((markup) => markup.replace("<svg ", `<svg ${MEASURING_SIZE} `))
+    .join("");
   document.documentElement.append(host);
-  const width = root.querySelector("[data-wordart-width]")?.getBoundingClientRect().width ?? 0;
-  const height = root.querySelector("[data-wordart-height]")?.getBoundingClientRect().height ?? 0;
+  const sizes = [...root.querySelectorAll("svg")].map((svg) => ({
+    height: svg.querySelector("[data-wordart-height]")?.getBoundingClientRect().height ?? 0,
+    width: svg.querySelector("[data-wordart-width]")?.getBoundingClientRect().width ?? 0,
+  }));
   host.remove();
-  return { height, width };
+  return sizes;
 }
 
 /** The SVG at the drawing's size, rendered at `pixelRatio` image pixels per drawing pixel. */
@@ -93,20 +100,32 @@ function warpedCanvas(
   return canvas;
 }
 
+interface WordArt {
+  text: string;
+  style: WordArtStyle;
+}
+
 /**
- * The text drawn in the style. Like makewordart.com, it draws at the screen's pixel ratio
+ * Each text drawn in its style. Like makewordart.com, it draws at the screen's pixel ratio
  * and warps in those pixels, so an arc rises half as far on a 2x screen as on a 1x one.
  */
-async function drawWordArt(
-  document: Document,
-  art: { text: string; style: WordArtStyle },
-): Promise<WordArtDrawing> {
+async function drawWordArts(document: Document, arts: WordArt[]): Promise<WordArtDrawing[]> {
   const pixelRatio = document.defaultView?.devicePixelRatio ?? 1;
-  const markup = wordArtSvg(art.style, art.text);
-  const drawing = drawingSize(measureText(document, markup));
-  const image = await svgImage(document, sizedSvg(markup, drawing, pixelRatio));
-  const canvas = warpedCanvas(document, image, wordArtStyleDefinition(art.style).warp);
-  return { canvas, pixelRatio };
+  const markups = arts.map(({ style, text }) => wordArtSvg(style, text, pixelRatio));
+  const sizes = measureTexts(document, markups);
+  return Promise.all(
+    arts.map(async ({ style }, index) => {
+      const drawing = drawingSize(sizes[index] ?? { height: 0, width: 0 });
+      const image = await svgImage(document, sizedSvg(markups[index] ?? "", drawing, pixelRatio));
+      const canvas = warpedCanvas(document, image, wordArtStyleDefinition(style).warp);
+      return { canvas, pixelRatio };
+    }),
+  );
+}
+
+async function drawWordArt(document: Document, art: WordArt): Promise<WordArtDrawing> {
+  const [drawing] = await drawWordArts(document, [art]);
+  return drawing ?? { canvas: document.createElement("canvas"), pixelRatio: 1 };
 }
 
 /** The innermost element that holds all of the element's content, such as a heading's link. */
@@ -159,22 +178,50 @@ function wrapInHiddenSpan(holder: HTMLElement): HTMLElement {
   return content;
 }
 
-/**
- * Shows the element's text as WordArt in the style. Its own content stays, visually hidden,
- * so links keep working and the text is still read out. Does nothing on a second call.
- */
-async function showAsWordArt(element: HTMLElement, style: WordArtStyle): Promise<void> {
-  const text = element.textContent?.replaceAll(/\s+/gu, " ").trim() ?? "";
-  if (element.dataset.wordart !== undefined || text === "") {
-    return;
-  }
-  element.dataset.wordart = style;
-  const document = element.ownerDocument;
-  const art = await drawWordArt(document, { style, text });
-  const holder = contentHolder(element);
-  const skewY = wordArtStyleDefinition(style).skewY ?? 0;
-  holder.append(wrapInHiddenSpan(holder), wordArtBox(document, art, skewY));
+interface WordArtEntry {
+  element: HTMLElement;
+  style: WordArtStyle;
 }
 
-export type { WordArtDrawing };
+/** Puts each drawing in its element, behind the element's own content, now visually hidden. */
+function placeWordArts(entries: WordArtEntry[], drawings: WordArtDrawing[]): void {
+  for (const [index, { element, style }] of entries.entries()) {
+    const holder = contentHolder(element);
+    const art = drawings[index];
+    if (art !== undefined) {
+      const box = wordArtBox(element.ownerDocument, art, wordArtStyleDefinition(style).skewY ?? 0);
+      holder.append(wrapInHiddenSpan(holder), box);
+    }
+  }
+}
+
+function textOf(element: HTMLElement): string {
+  return element.textContent?.replaceAll(/\s+/gu, " ").trim() ?? "";
+}
+
+/**
+ * Shows each element's text as WordArt in its style. Its own content stays, visually hidden,
+ * so links keep working and the text is still read out. Skips an element shown before. Draws
+ * every one first and changes the page once, so the page lays out once.
+ */
+async function showAsWordArt(entries: WordArtEntry[]): Promise<void> {
+  const shown = entries.filter(
+    ({ element }) => element.dataset.wordart === undefined && textOf(element) !== "",
+  );
+  const [first] = shown;
+  if (first === undefined) {
+    return;
+  }
+  for (const { element, style } of shown) {
+    element.dataset.wordart = style;
+  }
+  const document = first.element.ownerDocument;
+  const drawings = await drawWordArts(
+    document,
+    shown.map(({ element, style }) => ({ style, text: textOf(element) })),
+  );
+  placeWordArts(shown, drawings);
+}
+
+export type { WordArt, WordArtDrawing, WordArtEntry };
 export { drawWordArt, showAsWordArt };

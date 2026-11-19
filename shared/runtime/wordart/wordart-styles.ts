@@ -16,6 +16,7 @@ import {
   VERTICAL_GRADIENT,
   WIDTH_MARKER,
   extrusionFilter,
+  fillSmears,
   linearGradient,
   styleSvg,
 } from "./wordart-svg-parts.ts";
@@ -279,9 +280,12 @@ function escapeXml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-/** The style's SVG with the text filled in. */
-function wordArtSvg(style: WordArtStyle, text: string): string {
-  return DEFINITIONS[style].svg.replaceAll(TEXT_PLACEHOLDER, escapeXml(text));
+/** The style's SVG with the text filled in, its extrusions made for the pixel ratio. */
+function wordArtSvg(style: WordArtStyle, text: string, pixelRatio: number): string {
+  return fillSmears(DEFINITIONS[style].svg, pixelRatio).replaceAll(
+    TEXT_PLACEHOLDER,
+    escapeXml(text),
+  );
 }
 
 function wordArtStyleDefinition(style: WordArtStyle): WordArtStyleDefinition {

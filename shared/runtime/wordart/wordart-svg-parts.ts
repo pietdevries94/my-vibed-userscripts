@@ -17,49 +17,96 @@ const HEIGHT_MARKER = 'data-wordart-height=""';
 const CENTRED = 'text-anchor="middle" dominant-baseline="middle"';
 const VERTICAL_GRADIENT = 'x1="0%" y1="0%" x2="0" y2="100%"';
 
-const KERNEL_ORDER = 8;
+/**
+ * The site, makewordart.com, smears each copy of the shape with an 8 by 8 kernel of ones on a
+ * diagonal, centred on cell 4. Chrome runs it in device pixels: a copy covers every device
+ * pixel step from -3 to 4 along the diagonal, so on a 2x screen a copy spans 4 CSS px and
+ * steps show between copies 8 px apart.
+ */
+const SMEAR_STEPS = { from: -3, to: 4 };
 
-/** A kernel with ones on the diagonal, or on the anti-diagonal: it smears a shape along that line. */
-function lineKernel(direction: "diagonal" | "anti-diagonal"): string {
-  const cells: number[] = [];
-  for (let row = 0; row < KERNEL_ORDER; row += 1) {
-    for (let column = 0; column < KERNEL_ORDER; column += 1) {
-      const onLine = direction === "diagonal" ? column === row : column === KERNEL_ORDER - 1 - row;
-      cells.push(onLine ? 1 : 0);
-    }
-  }
-  return cells.join(" ");
+type ExtrusionKernel = "diagonal" | "anti-diagonal";
+type Direction = [across: number, down: number];
+
+function offsetPrimitive(source: string, offset: Direction, result: string): string {
+  return `<feOffset in="${source}" dx="${offset[0]}" dy="${offset[1]}" result="${result}"/>`;
+}
+
+function mergePrimitive(first: string, second: string, result: string): string {
+  return `<feMerge result="${result}"><feMergeNode in="${first}"/><feMergeNode in="${second}"/></feMerge>`;
 }
 
 /**
- * A filter that stacks copies of the text's shape, smeared along a diagonal, in one colour,
- * under the text: the extruded look. `offsets` lists each copy's "dx dy", comma separated.
+ * Filter primitives whose result, "smear", is the shape shifted by every device pixel step of
+ * the smear along `direction`: by doubling, each round covers twice the steps, and the last
+ * round covers the rest, overlapping.
+ */
+function smearPrimitives([across, down]: Direction, pixelRatio: number): string {
+  const [unit, count] = [1 / pixelRatio, SMEAR_STEPS.to - SMEAR_STEPS.from + 1];
+  const start = SMEAR_STEPS.from * unit;
+  const primitives = [offsetPrimitive("SourceAlpha", [start * across, start * down], "smear0")];
+  let [covered, index] = [1, 0];
+  while (covered < count) {
+    const steps = Math.min(covered, count - covered);
+    primitives.push(
+      offsetPrimitive(
+        `smear${index}`,
+        [steps * unit * across, steps * unit * down],
+        `step${index}`,
+      ),
+      mergePrimitive(`smear${index}`, `step${index}`, `smear${index + 1}`),
+    );
+    covered += steps;
+    index += 1;
+  }
+  return `${primitives.join("")}<feMerge result="smear"><feMergeNode in="smear${index}"/></feMerge>`;
+}
+
+/** Where a filter's smear goes, by kernel, filled in by `fillSmears` for the pixel ratio. */
+function smearPlaceholder(kernel: ExtrusionKernel): string {
+  return `<!--smear ${kernel}-->`;
+}
+
+const KERNEL_DIRECTIONS: Record<ExtrusionKernel, Direction> = {
+  "anti-diagonal": [-1, 1],
+  diagonal: [1, 1],
+};
+
+/** The SVG with each extrusion's smear made for the screen's pixel ratio. */
+function fillSmears(svg: string, pixelRatio: number): string {
+  return svg
+    .replaceAll(
+      smearPlaceholder("diagonal"),
+      smearPrimitives(KERNEL_DIRECTIONS.diagonal, pixelRatio),
+    )
+    .replaceAll(
+      smearPlaceholder("anti-diagonal"),
+      smearPrimitives(KERNEL_DIRECTIONS["anti-diagonal"], pixelRatio),
+    );
+}
+
+/**
+ * The extruded look: a filter that lays copies of the text's shape, smeared along a diagonal
+ * and in one colour, under the text. `offsets` are the site's copies as "dx dy", comma
+ * separated. The smear is made once and offset per copy: the site's convolution per copy is
+ * too slow to paint for a page of headings.
  */
 function extrusionFilter(extrusion: {
   id: string;
   color: string;
-  kernel: "diagonal" | "anti-diagonal";
+  kernel: ExtrusionKernel;
   offsets: string;
 }): string {
-  const kernel = lineKernel(extrusion.kernel);
-  const layers: string[] = [];
-  const coloured: string[] = [];
-  const merged: string[] = [];
-  for (const [index, offset] of extrusion.offsets.split(",").entries()) {
-    const [dx, dy] = offset.trim().split(" ");
-    layers.push(
-      `<feConvolveMatrix order="${KERNEL_ORDER},${KERNEL_ORDER}" divisor="1" kernelMatrix="${kernel}" in="SourceAlpha" result="bevel${index}"/>` +
-        `<feOffset dx="${dx}" dy="${dy}" in="bevel${index}" result="offset${index}"/>`,
-    );
-    coloured.push(
-      `<feComposite in="colour" in2="offset${index}" operator="in" result="offset${index}"/>`,
-    );
-    merged.push(`<feMergeNode in="offset${index}"/>`);
-  }
+  const copies = extrusion.offsets.split(",").map((offset, index) => {
+    const [dx = "0", dy = "0"] = offset.trim().split(" ");
+    return offsetPrimitive("smear", [Number(dx), Number(dy)], `copy${index}`);
+  });
+  const copyNodes = copies.map((_copy, index) => `<feMergeNode in="copy${index}"/>`);
   return (
     `<filter id="${extrusion.id}"><feFlood flood-color="${extrusion.color}" result="colour"/>` +
-    `${layers.join("")}${coloured.join("")}` +
-    `<feMerge>${merged.join("")}<feMergeNode in="SourceGraphic"/></feMerge></filter>`
+    `${smearPlaceholder(extrusion.kernel)}${copies.join("")}<feMerge result="copies">${copyNodes.join("")}</feMerge>` +
+    `<feComposite in="colour" in2="copies" operator="in" result="extrusion"/>` +
+    `<feMerge><feMergeNode in="extrusion"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
   );
 }
 
@@ -112,6 +159,7 @@ export {
   VERTICAL_GRADIENT,
   WIDTH_MARKER,
   extrusionFilter,
+  fillSmears,
   linearGradient,
   styleSvg,
 };

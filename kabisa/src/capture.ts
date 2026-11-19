@@ -1,22 +1,8 @@
 // The Kabisa capture: which pages to capture and what to keep. Dev only.
 // The owner reads the keep rules below.
 import type { CaptureDefinition, CapturePage } from "../../shared/dev/capture/capture.ts";
+import { SECTION_WORDS, isEnglish, pageType } from "./page-type.ts";
 import type { ScrubRules } from "../../shared/dev/scrub/rules.ts";
-
-/** The site's sections: each first path segment that groups pages of one type. */
-const SECTION_WORDS = [
-  "blog",
-  "cases",
-  "insights",
-  "jobs",
-  "news",
-  "nieuws",
-  "sectoren",
-  "services",
-  "tech",
-  "techniques-tools",
-];
-const SECTIONS = new Set(SECTION_WORDS);
 
 const rules: ScrubRules = {
   keepAttributes: [],
@@ -41,23 +27,11 @@ function pathHash(pathname: string): string {
   return hash.toString(BASE_36);
 }
 
-/**
- * The capture's name: the language, the page type (the path's first segment, or "page" for
- * one-off pages), list or detail, and the path's hash. "home" for the homepage.
- */
+/** The capture's name: "en-" for English, the page type, and the path's hash; "home" alone for a homepage. */
 function pageName(pathname: string): string {
-  const segments = pathname.split("/").filter(Boolean);
-  const language = segments[0] === "en" ? "en-" : "";
-  if (language !== "") {
-    segments.shift();
-  }
-  if (segments.length === 0) {
-    return `${language}home`;
-  }
-  const [section] = segments;
-  const pageType = SECTIONS.has(section) ? section : "page";
-  const kind = segments.length > 1 || pageType === "page" ? "detail" : "list";
-  return `${language}${pageType}-${kind}-${pathHash(pathname)}`;
+  const language = isEnglish(pathname) ? "en-" : "";
+  const type = pageType(pathname);
+  return type === "home" ? `${language}home` : `${language}${type}-${pathHash(pathname)}`;
 }
 
 function capturePage(document: Document, location: Location): CapturePage {
