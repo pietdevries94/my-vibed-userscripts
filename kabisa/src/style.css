@@ -388,13 +388,19 @@
 
   /* A window with text shows the face; one with only a background photo, such as a banner,
      shows the photo under its title bar and frame. */
-  & .kabisa98-window:has(:is(h1, h2, h3, h4, h5, h6, p, li, a, form, img, iframe, video)),
+  & .kabisa98-window:not(.kabisa98-picture-window),
   & .elementor-location-footer > .elementor-section {
     background-image: none !important;
   }
 
-  & .kabisa98-window:not(:has(:is(h1, h2, h3, h4, h5, h6, p, li, a, form, img, iframe, video))) {
+  & .kabisa98-picture-window {
     min-height: 320px !important;
+  }
+
+  /* WordPress's own content on a page Elementor did not build: as wide as the other windows. */
+  & main.site-main:has(> .kabisa98-window) {
+    max-width: none !important;
+    padding: 0 !important;
   }
 
   /* Section backgrounds, overlays and dividers give way to the window face. */
@@ -614,7 +620,7 @@
   }
 
   /* The footer's text and links. */
-  & .elementor-location-footer :is(p, li, span, h3, h4) {
+  & .elementor-location-footer :not(a, a *) {
     color: var(--win98-text) !important;
   }
 

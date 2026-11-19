@@ -21,6 +21,20 @@ test("each section outside another section, the header and the footer becomes a 
   );
 });
 
+test("plain page content without sections becomes a window too", () => {
+  const { document } = new JSDOM(
+    `<body><main class="site-main"><div class="page-content"><p>Invented quote</p></div></main></body>`,
+  ).window;
+  assert.equal(topLevelSections(document).length, 1);
+});
+
+test("empty plain page content is no window", () => {
+  const { document } = new JSDOM(
+    `<body><main class="site-main"><div class="page-content"> </div></main></body>`,
+  ).window;
+  assert.equal(topLevelSections(document).length, 0);
+});
+
 const TITLED_PAGE = `<body>
 <div class="e-con e-parent"><div class="e-con e-child"></div></div>
 <div class="e-con e-parent"><h3>Invented title</h3></div>
@@ -32,5 +46,16 @@ test("a window is titled by its section's first heading, or Kabisa without one",
   assert.deepEqual(
     topLevelSections(document).map((section) => section.dataset.kabisa98Title),
     ["Kabisa", "Invented title"],
+  );
+});
+
+test("a window with only a background photo is a picture window", () => {
+  const { document } = new JSDOM(TITLED_PAGE).window;
+  startWindows98Mode(document, { pathname: "/" });
+  assert.deepEqual(
+    topLevelSections(document).map((section) =>
+      section.classList.contains("kabisa98-picture-window"),
+    ),
+    [true, false],
   );
 });

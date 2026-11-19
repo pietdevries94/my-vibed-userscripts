@@ -8,6 +8,8 @@ import { showAsWordArt } from "../../shared/runtime/wordart/wordart.ts";
 /** The attribute on <html> that holds the page type. */
 const PAGE_ATTRIBUTE = "data-kabisa-win98";
 const WINDOW_CLASS = "kabisa98-window";
+/** A window whose section holds only a background photo, such as a banner. */
+const PICTURE_WINDOW_CLASS = "kabisa98-picture-window";
 const WINDOW_TITLE_ATTRIBUTE = "data-kabisa98-title";
 /** The title of a window whose section has no heading, as the footer's. */
 const UNTITLED_WINDOW = "Kabisa";
@@ -29,9 +31,21 @@ const SECTION_HEADING_STYLES: readonly WordArtStyle[] = [
   "aqua",
 ];
 
-/** Sections that sit in no other section, outside the header and footer: each becomes a window. */
+/** WordPress's own page content, on a page that Elementor did not build. */
+const PLAIN_CONTENT_SELECTOR = "main.site-main > .page-content";
+
+/**
+ * Sections that sit in no other section, outside the header and footer, and plain page content
+ * that has no sections but something to show: each becomes a window.
+ */
 function topLevelSections(document: Document): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(SECTION_SELECTOR)].filter(
+  const plain = [...document.querySelectorAll<HTMLElement>(PLAIN_CONTENT_SELECTOR)].filter(
+    (content) =>
+      content.querySelector(SECTION_SELECTOR) === null &&
+      (content.textContent?.trim() !== "" ||
+        content.querySelector("img, video, iframe, form") !== null),
+  );
+  return [...plain, ...document.querySelectorAll<HTMLElement>(SECTION_SELECTOR)].filter(
     (section) =>
       section.parentElement?.closest(SECTION_SELECTOR) === null &&
       section.closest(`${HEADER_SELECTOR}, ${FOOTER_SELECTOR}`) === null,
@@ -41,6 +55,10 @@ function topLevelSections(document: Document): HTMLElement[] {
 function markWindows(document: Document): void {
   for (const section of topLevelSections(document)) {
     section.classList.add(WINDOW_CLASS);
+    const isPictureOnly =
+      section.textContent?.trim() === "" &&
+      section.querySelector("img, video, iframe, form") === null;
+    section.classList.toggle(PICTURE_WINDOW_CLASS, isPictureOnly);
     const heading = section.querySelector("h1, h2, h3");
     const title = heading?.textContent?.replaceAll(/\s+/gu, " ").trim() ?? "";
     section.setAttribute(WINDOW_TITLE_ATTRIBUTE, title === "" ? UNTITLED_WINDOW : title);
