@@ -5,7 +5,6 @@
    menu bar; every section and the footer is a window on the desktop. */
 
 :root[data-kabisa-win98] {
-  --kabisa98-header-height: 46px;
   --kabisa98-window-margin: 16px;
   --kabisa98-window-controls: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='14' shape-rendering='crispEdges'%3E%3Cdefs%3E%3Cg id='b'%3E%3Crect width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M0 0h15v1H1v12H0z' fill='%23fff'/%3E%3Cpath d='M15 0h1v14H0v-1h15z' fill='%230a0a0a'/%3E%3Cpath d='M1 1h13v1H2v10H1z' fill='%23dfdfdf'/%3E%3Cpath d='M14 1h1v12H1v-1h13z' fill='%23808080'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' x='16'/%3E%3Cuse href='%23b' x='34'/%3E%3Crect x='4' y='9' width='6' height='2'/%3E%3Cpath d='M19 2h9v9h-9zM20 4v6h7V4z' fill-rule='evenodd'/%3E%3Cpath d='M38 3h2l2 2 2-2h2l-3 3.5 3 3.5h-2l-2-2-2 2h-2l3-3.5z'/%3E%3C/svg%3E");
 
@@ -15,18 +14,11 @@
     -webkit-font-smoothing: none;
   }
 
-  /* One font and size for all text; icon fonts and SVG keep theirs. */
+  /* One font and size for all text; icon fonts and SVG keep theirs. :where() keeps these
+     resets at the lowest specificity, so every rule below wins over them. */
   &
-    body
-    :not(
-      i,
-      svg,
-      svg *,
-      [class*="icon"],
-      [class*="fa-"],
-      [class*="eicon"],
-      [data-wordart],
-      [data-wordart] *
+    :where(
+      body :not(i, svg, svg *, [class*="icon"], [class*="fa-"], [class*="eicon"], [data-wordart] *)
     ) {
     font-family: var(--win98-font) !important;
     font-size: var(--win98-font-size) !important;
@@ -53,33 +45,28 @@
     border-radius: 0 !important;
   }
 
-  &
-    body
-    :not(
-      .kabisa98-window,
-      .elementor-button,
-      .kabisa98-window img,
-      .jet-listing-grid__item .elementor > :is(.e-con, .elementor-section),
-      input,
-      textarea,
-      select,
-      button
-    ) {
+  & :where(body *) {
     box-shadow: none !important;
   }
 
-  /* Header: the sticky copy is the browser's title and menu bar; the others go. */
-  & .elementor-location-header > section:not(.elementor-sticky) {
+  /* Header: the first copy is the browser's title and menu bar, and sticks to the top.
+     Elementor's sticky script copies the header and fixes the first one in place; with the
+     header itself sticky, the copies go and the first stays in the flow. */
+  & .elementor-location-header {
+    position: sticky;
+    top: 0;
+    z-index: 999;
+  }
+
+  & .elementor-location-header > section:not(:first-child) {
     display: none !important;
   }
 
-  & .elementor-location-header > .elementor-sticky__spacer {
-    height: var(--kabisa98-header-height) !important;
-    min-height: 0 !important;
-  }
-
-  & .elementor-location-header > .elementor-sticky--active {
-    width: 100% !important;
+  & .elementor-location-header > section:first-child {
+    position: relative !important;
+    top: auto !important;
+    width: auto !important;
+    margin: 0 !important;
     min-height: 0 !important;
     padding: 22px 3px 3px !important;
     background: var(--win98-face) !important;
@@ -133,7 +120,7 @@
   }
 
   /* The menu bar: logo, menu items, then the contact link and languages at the end. */
-  & .elementor-location-header > .elementor-sticky--active > .elementor-container {
+  & .elementor-location-header > section:first-child > .elementor-container {
     justify-content: flex-start;
     gap: 6px;
 
@@ -234,7 +221,7 @@
     margin: var(--kabisa98-window-margin) !important;
     padding: calc(var(--win98-title-height) + 12px) 12px 12px !important;
     min-height: 0 !important;
-    background: var(--win98-face) !important;
+    background-color: var(--win98-face) !important;
     box-shadow: var(--win98-window) !important;
 
     &::before {
@@ -268,8 +255,22 @@
     content: "Kabisa";
   }
 
+  /* A window with text shows the face; one with only a background photo, such as a banner,
+     shows the photo inside its frame. */
+  & .kabisa98-window:has(:is(h1, h2, h3, h4, h5, h6, p, li, a, form, img, iframe, video)),
+  & .elementor-location-footer > .elementor-section {
+    background-image: none !important;
+  }
+
+  & .kabisa98-window:not(:has(:is(h1, h2, h3, h4, h5, h6, p, li, a, form, img, iframe, video))) {
+    min-height: 320px !important;
+    background-clip: content-box !important;
+    background-origin: content-box !important;
+  }
+
   /* Section backgrounds, overlays and dividers give way to the window face. */
-  & .kabisa98-window :is(.elementor-background-overlay, .elementor-shape, .e-con-inner::before),
+  & .kabisa98-window :is(.elementor-background-overlay, .elementor-shape),
+  & .kabisa98-window .e-con-inner::before,
   & .kabisa98-window::after {
     display: none !important;
   }
@@ -299,6 +300,11 @@
   /* Headings below the WordArt: 13px bold, as a page title. */
   & :is(h3, h4, h5, h6),
   & :is(h3, h4, h5, h6) * {
+    font-family: var(--win98-font) !important;
+    line-height: normal !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    text-shadow: none !important;
     font-size: 13px !important;
     font-weight: 700 !important;
     color: var(--win98-text) !important;
@@ -398,9 +404,58 @@
 
   /* Pictures sit in a sunken frame. */
   & .kabisa98-window img {
+    box-sizing: border-box;
+    max-width: 100% !important;
     padding: 2px;
     background: var(--win98-field-face);
     box-shadow: var(--win98-sunken) !important;
+  }
+
+  & .kabisa98-window :is(a, figure):has(> img) {
+    max-width: 100%;
+  }
+
+  /* Headings that are no WordArt, such as a card's title: bold, as a page title. */
+  & :is(h1, h2):not([data-wordart]),
+  & :is(h1, h2):not([data-wordart]) * {
+    font-size: 13px !important;
+    font-weight: 700 !important;
+  }
+
+  /* Filters, such as the case categories: push buttons; a chosen one stays pressed. */
+  & .jet-checkboxes-list__button,
+  & .jet-radio-list__button {
+    min-width: 0;
+    height: var(--win98-button-height);
+    padding: 0 10px !important;
+    display: inline-flex;
+    align-items: center;
+    border: 0 !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-raised) !important;
+    color: var(--win98-text) !important;
+  }
+
+  & :is(.jet-checkboxes-list__input, .jet-radio-list__input):checked + .jet-checkboxes-list__button,
+  & :is(.jet-checkboxes-list__input, .jet-radio-list__input):checked + .jet-radio-list__button {
+    box-shadow: var(--win98-pressed) !important;
+  }
+
+  /* Share buttons: small push buttons with the network's icon. */
+  & .elementor-share-btn__icon {
+    background: none !important;
+  }
+
+  & .elementor-share-btn {
+    width: 23px !important;
+    height: 23px !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-raised) !important;
+
+    & * {
+      color: var(--win98-text) !important;
+      fill: var(--win98-text) !important;
+    }
   }
 
   /* Listing cards, such as the cases: raised tiles with the caption under the picture. */
@@ -410,7 +465,8 @@
     box-shadow: var(--win98-raised) !important;
   }
 
-  & .jet-listing-grid__item :is(.elementor-background-overlay, .e-con::before) {
+  & .jet-listing-grid__item .elementor-background-overlay,
+  & .jet-listing-grid__item .e-con::before {
     display: none !important;
   }
 

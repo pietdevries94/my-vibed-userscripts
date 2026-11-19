@@ -43,10 +43,12 @@ function markWindows(document: Document): void {
   }
 }
 
-/** The page's h1 and h2 outside the header and footer, each with its WordArt style. */
+/** The page's h1 and h2 outside the header, footer and listing cards, each with its WordArt style. */
 function headingWordArts(document: Document): WordArtEntry[] {
   const headings = [...document.querySelectorAll<HTMLElement>("h1, h2")].filter(
-    (heading) => heading.closest(`${HEADER_SELECTOR}, .elementor-location-footer`) === null,
+    (heading) =>
+      heading.closest(`${HEADER_SELECTOR}, .elementor-location-footer, .jet-listing-grid__item`) ===
+      null,
   );
   let sectionHeadingCount = 0;
   return headings.map((element) => {
