@@ -22,7 +22,7 @@
     ) {
     font-family: var(--win98-font) !important;
     font-size: var(--win98-font-size) !important;
-    font-weight: 400;
+    font-weight: 400 !important;
     line-height: normal !important;
     letter-spacing: normal !important;
     text-transform: none !important;

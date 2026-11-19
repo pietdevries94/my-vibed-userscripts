@@ -9,6 +9,8 @@ import { showAsWordArt } from "../../shared/runtime/wordart/wordart.ts";
 const PAGE_ATTRIBUTE = "data-kabisa-win98";
 const WINDOW_CLASS = "kabisa98-window";
 const WINDOW_TITLE_ATTRIBUTE = "data-kabisa98-title";
+/** The title of a window whose section has no heading, as the footer's. */
+const UNTITLED_WINDOW = "Kabisa";
 /** An Elementor section that holds others, or an old-style top section. */
 const SECTION_SELECTOR = ".e-con.e-parent, .elementor-section.elementor-top-section";
 const HEADER_SELECTOR = ".elementor-location-header";
@@ -41,7 +43,7 @@ function markWindows(document: Document): void {
     section.classList.add(WINDOW_CLASS);
     const heading = section.querySelector("h1, h2, h3");
     const title = heading?.textContent?.replaceAll(/\s+/gu, " ").trim() ?? "";
-    section.setAttribute(WINDOW_TITLE_ATTRIBUTE, title);
+    section.setAttribute(WINDOW_TITLE_ATTRIBUTE, title === "" ? UNTITLED_WINDOW : title);
   }
 }
 
