@@ -44,6 +44,10 @@ Scripts run only in the owner's current Chrome and Firefox. A web feature that s
 
 A script that stores a value per item, such as one key per pull request, deletes stale ones when it starts: every value unused for 30 days, and every value it cannot read. Each feature's `index.ts` sets the age, as `azure-devops/src/features/review/index.ts` does.
 
+## Working on
+
+Keep working until the task is done or you are blocked. Never end a turn naming what comes next when nothing stops you from doing it. A block is something only the owner or another session can clear; work around it on what does not depend on it.
+
 ## Lessons
 
 When the owner corrects you, or you hit a gap, fix this file or the skill in the same session and commit it.
