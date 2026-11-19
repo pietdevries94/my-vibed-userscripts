@@ -52,6 +52,10 @@ _Avoid_: Mock server, sandbox, stub
 A new version of a script that installed copies pick up on their next update check. Only the owner decides when a script is released.
 _Avoid_: Deploy, publish, ship
 
+**WordArt**:
+Text drawn as makewordart.com draws it, in one of its 15 styles, such as Rainbow or Superhero. Shared by every script in `shared/runtime/wordart/`. The element keeps its own text, visually hidden.
+_Avoid_: Fancy title, CSS text effect
+
 ## Tweakers
 
 **Homepage**:
@@ -109,10 +113,6 @@ _Avoid_: New comment, unseen comment
 **Windows 98 mode**:
 The whole kabisa.nl website restyled to look like Windows 98. It is the script's only feature and always on.
 _Avoid_: Theme, skin, retro mode
-
-**WordArt heading**:
-A page heading drawn as Office WordArt in CSS: gradient fill, outline, shadow and a shape such as an arc or a slant. Styles are modelled on the makewordart.com gallery.
-_Avoid_: Fancy title, banner text
 
 **Page type**:
 A group of kabisa.nl pages that share one layout: the homepage, a list (cases, insights, jobs), a detail page (one case or news item), a service page, the contact page and a text page (privacy, terms). A restyle state belongs to one page type.
