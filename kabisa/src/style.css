@@ -176,7 +176,10 @@
 
   /* "Get in touch!" and the phone link, as a link in the menu bar. */
   & .elementor-location-header .phone-cta {
+    display: flex !important;
     margin: 0 !important;
+    align-items: center;
+    gap: 4px;
 
     &::before {
       top: 0 !important;
@@ -185,7 +188,8 @@
     }
   }
 
-  & .elementor-location-header .elementor-icon-list-item a {
+  & .elementor-location-header .elementor-icon-list-item a,
+  & .elementor-location-header .elementor-icon-list-text {
     color: var(--win98-link) !important;
     text-decoration: underline;
   }
@@ -256,7 +260,7 @@
   }
 
   /* A window with text shows the face; one with only a background photo, such as a banner,
-     shows the photo inside its frame. */
+     shows the photo under its title bar and frame. */
   & .kabisa98-window:has(:is(h1, h2, h3, h4, h5, h6, p, li, a, form, img, iframe, video)),
   & .elementor-location-footer > .elementor-section {
     background-image: none !important;
@@ -264,8 +268,6 @@
 
   & .kabisa98-window:not(:has(:is(h1, h2, h3, h4, h5, h6, p, li, a, form, img, iframe, video))) {
     min-height: 320px !important;
-    background-clip: content-box !important;
-    background-origin: content-box !important;
   }
 
   /* Section backgrounds, overlays and dividers give way to the window face. */

@@ -12,6 +12,8 @@ const WINDOW_TITLE_ATTRIBUTE = "data-kabisa98-title";
 /** An Elementor section that holds others, or an old-style top section. */
 const SECTION_SELECTOR = ".e-con.e-parent, .elementor-section.elementor-top-section";
 const HEADER_SELECTOR = ".elementor-location-header";
+/** The footer is a window of its own, titled by the stylesheet. */
+const FOOTER_SELECTOR = ".elementor-location-footer";
 /** The page title's WordArt; section headings take the others in turn. */
 const PAGE_TITLE_STYLE: WordArtStyle = "rainbow";
 const SECTION_HEADING_STYLES: readonly WordArtStyle[] = [
@@ -25,12 +27,12 @@ const SECTION_HEADING_STYLES: readonly WordArtStyle[] = [
   "aqua",
 ];
 
-/** Sections that sit in no other section and outside the header: each becomes a window. */
+/** Sections that sit in no other section, outside the header and footer: each becomes a window. */
 function topLevelSections(document: Document): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(SECTION_SELECTOR)].filter(
     (section) =>
       section.parentElement?.closest(SECTION_SELECTOR) === null &&
-      section.closest(HEADER_SELECTOR) === null,
+      section.closest(`${HEADER_SELECTOR}, ${FOOTER_SELECTOR}`) === null,
   );
 }
 
@@ -47,8 +49,7 @@ function markWindows(document: Document): void {
 function headingWordArts(document: Document): WordArtEntry[] {
   const headings = [...document.querySelectorAll<HTMLElement>("h1, h2")].filter(
     (heading) =>
-      heading.closest(`${HEADER_SELECTOR}, .elementor-location-footer, .jet-listing-grid__item`) ===
-      null,
+      heading.closest(`${HEADER_SELECTOR}, ${FOOTER_SELECTOR}, .jet-listing-grid__item`) === null,
   );
   let sectionHeadingCount = 0;
   return headings.map((element) => {
