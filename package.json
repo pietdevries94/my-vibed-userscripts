@@ -26,6 +26,7 @@
     "fixtures:import": "node build/fixtures-import.ts",
     "capture:bundle": "node build/capture-bundle.ts",
     "capture:save": "node build/capture-save.ts",
+    "capture:pages": "node build/capture-pages.ts",
     "restyle:diff": "node shared/dev/restyle/run-diffs.ts",
     "restyle:audit": "node shared/dev/restyle/audit.ts"
   },

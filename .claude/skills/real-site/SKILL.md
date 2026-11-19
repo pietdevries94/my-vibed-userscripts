@@ -35,6 +35,7 @@ The `real-site` browser is read-only. The guard blocks every request except GET 
   2. `npm run capture:bundle <script>`, then read `.real-site/<script>-capture.js`.
   3. Pass its full text as the `browser_evaluate` function, with `filename: .real-site/<script>-capture-result.json`.
   4. `npm run capture:save <script> .real-site/<script>-capture-result.json`.
+- More than a few pages: never drive them by hand. Write their paths to a file, one per line, and run `npm run capture:pages <script> <paths-file>`. It does steps 2 to 4 for each page through its own guarded browser, with the same guard arguments. Find the pages with a script too (sitemaps, links in fetched HTML), and pick one page per layout rather than every page of a template.
 - Screenshots, snapshots and network dumps go to `.real-site/`, which is deleted at session end.
 - Real values never go into code, tests, comments, commits, issues or the glossary.
 
