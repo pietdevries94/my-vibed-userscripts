@@ -7,8 +7,13 @@ import { repositoryUrl } from "./scripts.ts";
 
 type BuildTarget = "release" | "dev";
 
-const DEV_SERVER_PORT = 8786;
-const FAKE_SITE_PORT = 8787;
+/**
+ * The dev server's and fake site's ports. Every worktree shares the defaults; set
+ * DEV_SERVER_PORT and FAKE_SITE_PORT to run a second dev server beside one that holds them,
+ * such as for `restyle:diff`. The owner's dev install stays on the default.
+ */
+const DEV_SERVER_PORT = Number(process.env.DEV_SERVER_PORT ?? "8786");
+const FAKE_SITE_PORT = Number(process.env.FAKE_SITE_PORT ?? "8787");
 const KEY_PADDING = 2;
 
 /** Fixed options, so the same source always gives the same file. `check:dist` depends on it. */

@@ -96,7 +96,7 @@ function auditPages(): (FakeSitePage & { name: string })[] {
 const config: RestyleConfig = {
   auditPages: auditPages(),
   checks: [everySectionIsAWindow, wordArtIsDrawn, noRoundedCorners, noSidewaysScroll],
-  masks: { design: "", site: SITE_MASK },
+  masks: { design: "[data-glyph] { visibility: hidden !important; }", site: SITE_MASK },
   settings: {},
   states,
 };

@@ -47,7 +47,7 @@ Build `<script>/fake-site/` only for a sealed script, or for a feature that reac
 
 - `npm run dev <script>` rebuilds `dist/dev/<script>.user.js`, serves it on `:8786` and starts the fake site.
 - Claude starts `npm run dev <script>` itself, in the background, before the hand-off or a fake-site check. It stops the server once the owner has reported back or it is no longer needed. It never stops a dev server it did not start.
-- Ports `8786` and `8787` are shared by every worktree of this repo. When they are taken:
+- Ports `8786` and `8787` are shared by every worktree of this repo. For work that needs no owner install, such as `restyle:diff` or a fake-site check, run beside the other server instead: set `DEV_SERVER_PORT` and `FAKE_SITE_PORT` (say `8796` and `8797`) for `npm run dev` and for the tool. When the owner needs the default ports:
   1. Find the process and its worktree: `lsof -nP -iTCP:8786 -sTCP:LISTEN`, then `lsof -a -p <pid> -d cwd -Fn`.
   2. Find the Claude session of that worktree with `ListAgents` and ask it with `SendMessage` to hand the ports over: stop its dev server and reply when the ports are free.
   3. Start the dev server after its reply. Tell the owner which session gave up the ports.
