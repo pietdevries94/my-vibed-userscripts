@@ -1,1 +1,2 @@
-/* Windows 98 mode. Page rules are scoped to html[data-kabisa-win98="<page>"]. */
+/* Windows 98 mode. Rules build on shared/styles/win98/tokens.css, which main.ts adds first.
+   Page rules are scoped to html[data-kabisa-win98="<page type>"]. */
