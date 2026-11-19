@@ -28,7 +28,7 @@ function pathHash(pathname: string): string {
 }
 
 /** The capture's name: "en-" for English, the page type, and the path's hash; "home" alone for a homepage. */
-function pageName(pathname: string): string {
+function captureName(pathname: string): string {
   const language = isEnglish(pathname) ? "en-" : "";
   const type = pageType(pathname);
   return type === "home" ? `${language}home` : `${language}${type}-${pathHash(pathname)}`;
@@ -39,7 +39,7 @@ function capturePage(document: Document, location: Location): CapturePage {
     async collect() {
       return { data: null, meta: {} };
     },
-    name: pageName(location.pathname),
+    name: captureName(location.pathname),
     root: document.body,
     styleRoot: document.body,
   };
@@ -51,4 +51,4 @@ const captureDefinition: CaptureDefinition = {
   scriptId: "kabisa",
 };
 
-export { captureDefinition, pageName };
+export { captureDefinition, captureName };

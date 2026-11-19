@@ -48,7 +48,7 @@ function shownCapture(type: string): string | undefined {
   return shownCaptures.get(type) ?? ofType.find((name) => !name.startsWith("en-")) ?? ofType[0];
 }
 
-function capturePage(name: string): string {
+function capturePageHtml(name: string): string {
   const body = readFixture(`${name}.html`);
   const css = fs.existsSync(path.join(FIXTURES, `${name}.css`)) ? readFixture(`${name}.css`) : "";
   const language = name.startsWith("en-") ? "en" : "nl";
@@ -77,7 +77,7 @@ function respond(request: FakeRequest): FakeResponse | null {
       status: HTTP_NOT_FOUND,
     };
   }
-  return htmlResponse(capturePage(name));
+  return htmlResponse(capturePageHtml(name));
 }
 
 /** Shows the named capture as its page type, or the default without a name. */

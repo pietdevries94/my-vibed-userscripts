@@ -76,7 +76,7 @@ async function openGuardedBrowser(script: Script): Promise<Client> {
 }
 
 /** Captures one page into a result file and saves its fixtures; returns false when it failed. */
-async function capturePage(
+async function captureAndSave(
   client: Client,
   page: { url: string; resultFile: string },
   run: { script: Script; bundle: string },
@@ -119,7 +119,7 @@ const results = await inSequence([...paths.entries()], async ([index, pagePath])
   const resultFile = path.join(RESULT_DIRECTORY, `${script.id}-${index}.json`);
   console.log(`${index + 1}/${paths.length} ${pagePath}`);
   return {
-    isSaved: await capturePage(client, { resultFile, url: origin + pagePath }, run),
+    isSaved: await captureAndSave(client, { resultFile, url: origin + pagePath }, run),
     pagePath,
   };
 });
