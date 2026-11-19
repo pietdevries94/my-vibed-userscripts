@@ -56,6 +56,25 @@ function headingsWithoutWordArt(): string[] {
     .map((heading) => `no WordArt on "${heading.textContent.trim().slice(0, 30)}"`);
 }
 
+/** No WordArt drawing touches its canvas's left or right edge: a drawing narrower than its text. */
+function clippedWordArt(): string[] {
+  return [...document.querySelectorAll<HTMLElement>("[data-wordart]")].flatMap((heading) => {
+    const canvas = heading.querySelector("[aria-hidden]")?.shadowRoot?.querySelector("canvas");
+    const context = canvas?.getContext("2d");
+    if (canvas === null || canvas === undefined || context === null || context === undefined) {
+      return [];
+    }
+    const edges = [0, canvas.width - 1].map((column) =>
+      context
+        .getImageData(column, 0, 1, canvas.height)
+        .data.some((value, index) => index % 4 === 3 && value > 0),
+    );
+    return edges.some(Boolean)
+      ? [`WordArt cut off: "${heading.textContent?.trim().slice(0, 30) ?? ""}"`]
+      : [];
+  });
+}
+
 /** No visible element on the first screen has rounded corners. */
 function roundedCorners(): string[] {
   return [...document.querySelectorAll("body *")]
@@ -90,6 +109,11 @@ const wordArtIsDrawn: FailureCheck = {
   name: "headings-without-wordart",
 };
 
+const wordArtIsWhole: FailureCheck = {
+  failures: async (page, origin) => onEveryPageType(page, origin, clippedWordArt),
+  name: "wordart-cut-off",
+};
+
 const noRoundedCorners: FailureCheck = {
   failures: async (page, origin) => onEveryPageType(page, origin, roundedCorners),
   name: "rounded-corners",
@@ -100,4 +124,10 @@ const noSidewaysScroll: FailureCheck = {
   name: "sideways-scroll",
 };
 
-export { everySectionIsAWindow, noRoundedCorners, noSidewaysScroll, wordArtIsDrawn };
+export {
+  everySectionIsAWindow,
+  noRoundedCorners,
+  noSidewaysScroll,
+  wordArtIsDrawn,
+  wordArtIsWhole,
+};

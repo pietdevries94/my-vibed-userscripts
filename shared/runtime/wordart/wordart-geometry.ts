@@ -20,9 +20,12 @@ function drawingSize(textBox: Size): Size {
   };
 }
 
-/** The canvas the warp draws on: the arc needs room for its rise. */
-function warpedSize(warp: Warp | undefined, drawing: Size): Size {
-  return warp === "arc" ? { ...drawing, height: drawing.height + ARC_RISE } : drawing;
+/**
+ * The canvas the warp draws on, in drawing pixels: the arc needs room for its rise, which the
+ * site measures in screen pixels, so it is `lookRatio` times smaller in drawing pixels.
+ */
+function warpedSize(warp: Warp | undefined, drawing: Size, lookRatio = 1): Size {
+  return warp === "arc" ? { ...drawing, height: drawing.height + ARC_RISE / lookRatio } : drawing;
 }
 
 const BLUES_AMPLITUDE = 15;
@@ -31,7 +34,7 @@ const AQUA_AMPLITUDE = 30;
 const AQUA_WAVES = 8;
 const DEGREES_PER_HALF_TURN = 180;
 
-/** How far down each warp draws pixel column `column` of an image `width` pixels wide, in pixels. */
+/** How far down each warp draws screen column `column` of an image `width` screen pixels wide. */
 const COLUMN_SHIFTS: Record<Warp, (column: number, width: number) => number> = {
   "aqua-wave": (column, width) => AQUA_AMPLITUDE * Math.cos(column / (width / AQUA_WAVES)),
   /** A parabola through both ends and, ARC_RISE higher, the middle. */
@@ -42,8 +45,17 @@ const COLUMN_SHIFTS: Record<Warp, (column: number, width: number) => number> = {
   "blues-wave": (column) => BLUES_AMPLITUDE * Math.cos(column / BLUES_WAVELENGTH),
 };
 
-function columnShift(warp: Warp, column: number, width: number): number {
-  return COLUMN_SHIFTS[warp](column, width);
+/**
+ * How far down the warp draws drawing column `column` of a drawing `drawing.width` wide, in drawing
+ * pixels. The site warps in screen pixels: `lookRatio` screen pixels per drawing pixel.
+ */
+function columnShift(
+  warp: Warp,
+  column: number,
+  drawing: { width: number; lookRatio?: number },
+): number {
+  const lookRatio = drawing.lookRatio ?? 1;
+  return COLUMN_SHIFTS[warp](column * lookRatio, drawing.width * lookRatio) / lookRatio;
 }
 
 /** The box a drawing fills once slanted by `skewY` degrees. */

@@ -11,6 +11,7 @@ import {
   noRoundedCorners,
   noSidewaysScroll,
   wordArtIsDrawn,
+  wordArtIsWhole,
 } from "./checks.ts";
 import { PAGE_TYPES } from "./page-types.ts";
 import { REPO_ROOT } from "../../build/scripts.ts";
@@ -95,7 +96,13 @@ function auditPages(): (FakeSitePage & { name: string })[] {
 
 const config: RestyleConfig = {
   auditPages: auditPages(),
-  checks: [everySectionIsAWindow, wordArtIsDrawn, noRoundedCorners, noSidewaysScroll],
+  checks: [
+    everySectionIsAWindow,
+    wordArtIsDrawn,
+    wordArtIsWhole,
+    noRoundedCorners,
+    noSidewaysScroll,
+  ],
   masks: { design: "[data-glyph] { visibility: hidden !important; }", site: SITE_MASK },
   settings: {},
   states,

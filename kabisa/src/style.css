@@ -8,6 +8,21 @@
   --kabisa98-window-margin: 16px;
   --kabisa98-window-controls: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='14' shape-rendering='crispEdges'%3E%3Cdefs%3E%3Cg id='b'%3E%3Crect width='16' height='14' fill='%23c0c0c0'/%3E%3Cpath d='M0 0h15v1H1v12H0z' fill='%23fff'/%3E%3Cpath d='M15 0h1v14H0v-1h15z' fill='%230a0a0a'/%3E%3Cpath d='M1 1h13v1H2v10H1z' fill='%23dfdfdf'/%3E%3Cpath d='M14 1h1v12H1v-1h13z' fill='%23808080'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23b'/%3E%3Cuse href='%23b' x='16'/%3E%3Cuse href='%23b' x='34'/%3E%3Crect x='4' y='9' width='6' height='2'/%3E%3Cpath d='M19 2h9v9h-9zM20 4v6h7V4z' fill-rule='evenodd'/%3E%3Cpath d='M38 3h2l2 2 2-2h2l-3 3.5 3 3.5h-2l-2-2-2 2h-2l3-3.5z'/%3E%3C/svg%3E");
 
+  /* Wide screens: twice the size, as Windows 98's "Large Fonts" did, so the desktop is not mostly
+     margin. Twice keeps every 1px bevel line whole. */
+  /* The site is at most 1920px wide, centred, with the desktop on both sides. */
+  & body {
+    max-width: 1920px;
+    margin-inline: auto !important;
+  }
+
+  @media (min-width: 2400px) {
+    & body {
+      zoom: 2;
+      max-width: 960px;
+    }
+  }
+
   & body {
     background: var(--win98-desktop) !important;
     color: var(--win98-text);
@@ -47,6 +62,13 @@
 
   & :where(body *) {
     box-shadow: none !important;
+  }
+
+  /* Windows 98 changes things at once: no fades or slides. */
+  & :where(body *),
+  & :where(body *)::before,
+  & :where(body *)::after {
+    transition: none !important;
   }
 
   /* Header: the first copy is the browser's title and menu bar, and sticks to the top.
@@ -386,11 +408,30 @@
     content: "Kabisa";
   }
 
-  /* A window with text shows the face; one with only a background photo, such as a banner,
-     shows the photo under its title bar and frame. */
-  & .kabisa98-window:not(.kabisa98-picture-window),
+  /* A section's photo stays, under the window's title bar and frame; the footer shows the face.
+     A window with only a photo, such as a banner, keeps the photo's height. */
   & .elementor-location-footer > .elementor-section {
     background-image: none !important;
+  }
+
+  /* A photo that stays put while the page scrolls goes, with Elementor's moving photo layers. */
+  & .kabisa98-fixed-photo,
+  & .kabisa98-fixed-photo > .elementor-motion-effects-container {
+    background-image: none !important;
+  }
+
+  /* Text on a section's photo sits on a small raised pane, so dark photos keep it readable. */
+  & .kabisa98-on-photo > .elementor-widget-container,
+  & .kabisa98-on-photo:not(:has(> .elementor-widget-container)) {
+    width: fit-content;
+    max-width: 100%;
+    padding: 4px 8px !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-raised) !important;
+  }
+
+  & .elementor-motion-effects-layer {
+    display: none !important;
   }
 
   & .kabisa98-picture-window {
@@ -403,6 +444,31 @@
     padding: 0 !important;
   }
 
+  /* Content fills its window, inside the window's own gutter, rather than a 1140px column. */
+  & .kabisa98-window :is(.e-con-inner, .elementor-container),
+  & .kabisa98-window.e-con-boxed > .e-con-inner,
+  & .elementor-location-footer .elementor-container {
+    max-width: none !important;
+    --content-width: 100% !important;
+    --container-max-width: 100% !important;
+  }
+
+  & .kabisa98-window,
+  & .kabisa98-window .e-con:not(.jet-listing-grid__item *) {
+    --padding-left: 0px !important;
+    --padding-right: 0px !important;
+    --row-gap: 12px !important;
+    --widgets-spacing: 8px 8px !important;
+    --widgets-spacing-row: 8px !important;
+    --widgets-spacing-column: 8px !important;
+  }
+
+  /* Widgets keep their own spacing small too. */
+  & .kabisa98-window .elementor-widget:not(.jet-listing-grid__item *) {
+    --kit-widget-spacing: 8px !important;
+    margin-block: 0 !important;
+  }
+
   /* Section backgrounds, overlays and dividers give way to the window face. */
   & .kabisa98-window :is(.elementor-background-overlay, .elementor-shape),
   & .kabisa98-window .e-con-inner::before,
@@ -410,13 +476,13 @@
     display: none !important;
   }
 
-  /* Backgrounds inside a window go, except a listing card's picture. */
+  /* Background colours inside a window give way to the face; photos stay. */
   &
     .kabisa98-window
     :is(.e-con, .e-con-inner, .elementor-section, .elementor-column, .elementor-widget-wrap):not(
       .jet-listing-grid__item *
     ) {
-    background: none !important;
+    background-color: transparent !important;
   }
 
   & .kabisa98-window .e-con.e-child:not(.jet-listing-grid__item *),
@@ -451,11 +517,30 @@
   }
 
   & h1[data-wordart] {
-    font-size: 48px !important;
+    font-size: 64px !important;
   }
 
-  & h2[data-wordart] {
+  & :is(h2, h3)[data-wordart] {
+    font-size: 40px !important;
+  }
+
+  & :is(h2, h3)[data-wordart].kabisa98-subheading {
     font-size: 28px !important;
+  }
+
+  /* WordArt takes its column's full width, so a drawing too wide for the column shrinks to fit
+     rather than sticking out of a column that clips it. */
+  & [data-wordart] {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: visible !important;
+  }
+
+  & .elementor-widget:has([data-wordart]) {
+    align-self: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 
   /* Body text in the black of a dialog. */
@@ -603,11 +688,26 @@
     }
   }
 
-  /* Listing cards, such as the cases: raised tiles with the caption under the picture. */
+  /* Listing cards, such as the cases: raised tiles with their photo and a captioned label. */
   & .jet-listing-grid__item .elementor > :is(.e-con, .elementor-section) {
     padding: 4px !important;
-    background: var(--win98-face) !important;
+    background-color: var(--win98-face) !important;
     box-shadow: var(--win98-raised) !important;
+  }
+
+  /* A caption over a card's photo sits on a small grey label, so its black text reads. */
+  &
+    .jet-listing-grid__item
+    .elementor
+    > .e-con
+    :is(.e-con, .elementor-column):has(:is(h1, h2, h3, h4, p)) {
+    align-self: flex-end !important;
+    width: auto !important;
+    max-width: calc(100% - 16px);
+    margin: 0 auto 6px !important;
+    padding: 2px 6px !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-thin) !important;
   }
 
   & .jet-listing-grid__item .elementor-background-overlay,
