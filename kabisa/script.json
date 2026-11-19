@@ -1,0 +1,11 @@
+{
+  "name": "Fix Kabisa",
+  "description": "Kabisa's website as Windows 98: grey windows, bevelled buttons, a navy title bar and WordArt headings. A work in progress.",
+  "match": ["https://kabisa.nl/*", "https://www.kabisa.nl/*"],
+  "grant": ["GM_addStyle"],
+  "version": "1.0.0",
+  "mode": "open",
+  "runAt": "document-start",
+  "signInOrigins": [],
+  "cdnOrigins": ["https://cdnjs.cloudflare.com"]
+}

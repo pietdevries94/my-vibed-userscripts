@@ -103,3 +103,17 @@ _Avoid_: Draft comment, unsent comment
 **Unread comment**:
 A comment on a pull request that Azure DevOps marks with a dot because the owner has not seen it yet. Unread comments that follow each other in a thread form an **unread group**, which glows as one.
 _Avoid_: New comment, unseen comment
+
+## Kabisa
+
+**Windows 98 mode**:
+The whole kabisa.nl website restyled to look like Windows 98. It is the script's only feature and always on.
+_Avoid_: Theme, skin, retro mode
+
+**WordArt heading**:
+A page heading drawn as Office WordArt in CSS: gradient fill, outline, shadow and a shape such as an arc or a slant. Styles are modelled on the makewordart.com gallery.
+_Avoid_: Fancy title, banner text
+
+**Page type**:
+A group of kabisa.nl pages that share one layout: the homepage, a list (cases, insights, jobs), a detail page (one case or news item), a service page, the contact page and a text page (privacy, terms). A restyle state belongs to one page type.
+_Avoid_: Template, page kind
