@@ -64,7 +64,9 @@
     box-shadow: none !important;
   }
 
-  /* Windows 98 changes things at once: no fades or slides. */
+  /* Windows 98 changes things at once: no fades, slides or smooth scrolling. */
+  scroll-behavior: auto !important;
+
   & :where(body *),
   & :where(body *)::before,
   & :where(body *)::after {

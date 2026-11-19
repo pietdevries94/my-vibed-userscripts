@@ -68,7 +68,7 @@ const states: DiffState[] = [
   {
     act: async (page) => {
       await page.evaluate(() => {
-        window.scrollTo(0, document.documentElement.scrollHeight);
+        window.scrollTo({ behavior: "instant", top: document.documentElement.scrollHeight });
       });
     },
     artboard: "MainBottom",
