@@ -35,7 +35,8 @@ Diff results in brackets come from a scratch run with the same masks and pixel r
 - A button pressed, a field focused, a filter chosen.
 - The contact form's errors and its sent message.
 - English pages: same page types and CSS; in the audit, not diffed.
-- Phone and tablet widths: the mobile header copy is not restyled.
+- Phone and tablet widths: the bar works (checked at 900 and 400 wide); the slide-out menu is
+  drawn by Jet's script, so no capture holds it.
 
 ## Checks
 

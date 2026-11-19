@@ -58,11 +58,19 @@
     z-index: 999;
   }
 
-  & .elementor-location-header > section:not(:first-child) {
+  /* The first copy of each kind: the desktop one, and the phone and tablet one. */
+  &
+    .elementor-location-header
+    > section:not(
+      :first-child,
+      .elementor-hidden-desktop:not(.elementor-hidden-desktop ~ section)
+    ) {
     display: none !important;
   }
 
-  & .elementor-location-header > section:first-child {
+  &
+    .elementor-location-header
+    > section:is(:first-child, .elementor-hidden-desktop:not(.elementor-hidden-desktop ~ section)) {
     position: relative !important;
     top: auto !important;
     width: auto !important;
@@ -120,7 +128,10 @@
   }
 
   /* The menu bar: logo, menu items, then the contact link and languages at the end. */
-  & .elementor-location-header > section:first-child > .elementor-container {
+  &
+    .elementor-location-header
+    > section:is(:first-child, .elementor-hidden-desktop:not(.elementor-hidden-desktop ~ section))
+    > .elementor-container {
     justify-content: flex-start;
     gap: 6px;
 
@@ -238,6 +249,80 @@
 
   & .elementor-location-header .elementor-icon-list-icon {
     display: none !important;
+  }
+
+  /* On phones and tablets: the menu button as a small push button, its menu as a window. */
+  & .elementor-location-header .jet-mobile-menu .jet-mobile-menu__toggle {
+    display: inline-flex !important;
+    width: var(--win98-field-height) !important;
+    height: var(--win98-field-height) !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    align-items: center;
+    justify-content: center;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-raised) !important;
+    color: var(--win98-text) !important;
+
+    & * {
+      color: var(--win98-text) !important;
+      fill: var(--win98-text) !important;
+    }
+
+    & svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
+  }
+
+  /* The phone and tablet bar: logo and phone icon at the start, the menu button at the end. */
+  & .elementor-location-header > section.elementor-hidden-desktop > .elementor-container {
+    justify-content: space-between !important;
+
+    & > .elementor-column:last-child {
+      margin-left: auto;
+    }
+
+    & .elementor-widget-wrap {
+      flex-wrap: nowrap !important;
+      align-items: center;
+      gap: 6px;
+    }
+
+    & .elementor-widget-container {
+      margin: 0 !important;
+    }
+  }
+
+  & .elementor-location-header .elementor-icon {
+    font-size: 14px !important;
+    color: var(--win98-text) !important;
+    fill: var(--win98-text) !important;
+
+    & svg {
+      width: 14px !important;
+      height: 14px !important;
+      fill: var(--win98-text) !important;
+    }
+  }
+
+  & .elementor-location-header .elementor-widget:has(.jet-mobile-menu) {
+    margin-left: auto !important;
+  }
+
+  & .jet-mobile-menu__container-inner {
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-window) !important;
+    color: var(--win98-text) !important;
+  }
+
+  & .jet-mobile-menu__item a {
+    color: var(--win98-text) !important;
+
+    &:hover {
+      background: var(--win98-navy) !important;
+      color: var(--win98-highlight) !important;
+    }
   }
 
   /* Languages: two small flags. */
@@ -444,6 +529,16 @@
     &:active {
       box-shadow: var(--win98-pressed) !important;
     }
+  }
+
+  /* Focus: a dotted rectangle inside a button, as Windows 98 drew it; a field shows its caret. */
+  & :is(.elementor-button, button, .jet-checkboxes-list__button, [type="submit"]):focus-visible {
+    outline: 1px dotted var(--win98-text) !important;
+    outline-offset: -4px !important;
+  }
+
+  & :is(input, textarea, select):focus-visible {
+    outline: none !important;
   }
 
   /* Pictures sit in a sunken frame. */
