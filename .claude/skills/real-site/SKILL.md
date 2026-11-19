@@ -26,7 +26,7 @@ The `real-site` browser is read-only. The guard blocks every request except GET 
 
 - A sign-in page or a 401: stop and ask the owner to sign in again. No retries.
 - The guard blocks a request: stop the step and report the method and URL. A site that reads through POST needs an exemption in `script.json` (`postExemptions`) that the owner writes or approves, or the sealed workflow.
-- The `real-site` entry fails to start: with no open script it refuses, which is expected. Otherwise run `npm run test:guard`, or, after an allowlist change, ask the owner to reconnect `real-site` in `/mcp`.
+- The `real-site` entry fails to start: with no open script it refuses, which is expected. With several open scripts it needs `REAL_SITE_SCRIPT` (see `new-script`); run `node shared/dev/real-site/launch.ts </dev/null` to read its error. Otherwise run `npm run test:guard`, or, after an allowlist change, ask the owner to reconnect `real-site` in `/mcp`.
 
 ## What reaches disk
 
