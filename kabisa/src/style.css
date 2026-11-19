@@ -144,6 +144,16 @@
     background: none !important;
   }
 
+  /* The item under the pointer, or whose menu is open, is navy. */
+  &
+    .elementor-location-header
+    .jet-menu
+    > .jet-menu-item:is(:hover, :focus-within, .jet-menu-hover)
+    > a {
+    background: var(--win98-navy) !important;
+    color: var(--win98-highlight) !important;
+  }
+
   & .elementor-location-header .jet-menu > .jet-menu-item > a {
     height: 19px;
     margin: 0 !important;
@@ -151,12 +161,6 @@
     border: 0 !important;
     background: none !important;
     color: var(--win98-text) !important;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--win98-navy) !important;
-      color: var(--win98-highlight) !important;
-    }
 
     /* The jobs count, a green dot on the site: "(2)" after the label. */
     &::after {
@@ -172,6 +176,44 @@
 
   & .elementor-location-header .jet-menu-item :is(.jet-dropdown-arrow, .jet-menu-badge) {
     display: none !important;
+  }
+
+  /* Drop-down menus: a raised menu with 17px rows; the hovered row is navy. No fade. */
+  & .elementor-location-header :is(.jet-sub-menu, .jet-sub-mega-menu) {
+    min-width: 160px !important;
+    margin: 0 !important;
+    padding: 2px !important;
+    background: var(--win98-face) !important;
+    box-shadow: var(--win98-menu) !important;
+    transition: none !important;
+  }
+
+  &
+    .elementor-location-header
+    .jet-menu-item:is(:hover, :focus-within, .jet-menu-hover)
+    > :is(.jet-sub-menu, .jet-sub-mega-menu) {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  & .elementor-location-header .jet-sub-menu > li > a {
+    display: flex !important;
+    min-height: var(--win98-row-height);
+    padding: 0 20px !important;
+    align-items: center;
+    background: none !important;
+    color: var(--win98-text) !important;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--win98-navy) !important;
+      color: var(--win98-highlight) !important;
+    }
+
+    & * {
+      color: inherit !important;
+    }
   }
 
   /* "Get in touch!" and the phone link, as a link in the menu bar. */

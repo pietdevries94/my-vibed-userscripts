@@ -30,6 +30,20 @@ const states: DiffState[] = [
   ...PAGE_TYPES.map((type) => ({ ...type, name: type.page })),
   {
     act: async (page) => {
+      const item = page
+        .locator(".elementor-location-header > section:first-child .jet-menu > li")
+        .first();
+      await item.hover();
+      await item.locator(".jet-sub-menu > li > a").nth(1).hover();
+    },
+    artboard: "MenuOpen",
+    capture: "home",
+    name: "menu-open",
+    page: "home",
+    path: "/",
+  },
+  {
+    act: async (page) => {
       await page.evaluate(() => {
         window.scrollTo(0, document.documentElement.scrollHeight);
       });

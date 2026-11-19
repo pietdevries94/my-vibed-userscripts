@@ -10,6 +10,7 @@ Diff results in brackets come from a scratch run with the same masks and pixel r
 | ----------------------- | ------------------------------ | --------------------- | --- | ------- |
 | home                    | home                           | Main                  | yes | (0.01%) |
 | home-end                | home                           | MainBottom            | yes | (~0%)   |
+| menu-open               | home                           | MenuOpen              | yes | (0.01%) |
 | blog-detail             | blog-detail-481qw6             | BlogDetail            | yes | (0.00%) |
 | blog-list               | blog-list-nsze2m               | BlogList              | yes | (0.01%) |
 | cases-detail            | cases-detail-99mzng            | CasesDetail           | yes | (0.00%) |
@@ -30,7 +31,7 @@ Diff results in brackets come from a scratch run with the same masks and pixel r
 
 ## Not yet a state
 
-- A menu item hovered, and the mega menu's drop-downs open: no capture holds one open.
+- A mega menu open: only plain drop-down menus are a state.
 - A button pressed, a field focused, a filter chosen.
 - The contact form's errors and its sent message.
 - English pages: same page types and CSS; in the audit, not diffed.
