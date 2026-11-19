@@ -11,6 +11,8 @@ Diff results in brackets come from a scratch run with the same masks and pixel r
 | home                    | home                           | Main                  | yes | (0.01%) |
 | home-end                | home                           | MainBottom            | yes | (~0%)   |
 | menu-open               | home                           | MenuOpen              | yes | (0.01%) |
+| button-pressed          | home                           | ButtonPressed         | yes | (0.07%) |
+| cases-filter-chosen     | cases-list-ryf0i7              | CasesFilter           | yes | (0.00%) |
 | blog-detail             | blog-detail-481qw6             | BlogDetail            | yes | (0.00%) |
 | blog-list               | blog-list-nsze2m               | BlogList              | yes | (0.01%) |
 | cases-detail            | cases-detail-99mzng            | CasesDetail           | yes | (0.00%) |
@@ -32,7 +34,7 @@ Diff results in brackets come from a scratch run with the same masks and pixel r
 ## Not yet a state
 
 - A mega menu open: only plain drop-down menus are a state.
-- A button pressed, a field focused, a filter chosen.
+- A field focused: Windows 98 shows only the caret, so it looks as unfocused.
 - The contact form's errors and its sent message.
 - English pages: same page types and CSS; in the audit, not diffed.
 - Phone and tablet widths: the bar works (checked at 900 and 400 wide); the slide-out menu is

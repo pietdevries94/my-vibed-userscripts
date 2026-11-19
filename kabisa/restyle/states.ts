@@ -30,6 +30,28 @@ const states: DiffState[] = [
   ...PAGE_TYPES.map((type) => ({ ...type, name: type.page })),
   {
     act: async (page) => {
+      await page.locator(".kabisa98-window .elementor-button").first().hover();
+      await page.mouse.down();
+    },
+    artboard: "ButtonPressed",
+    capture: "home",
+    name: "button-pressed",
+    page: "home",
+    path: "/",
+  },
+  {
+    act: async (page) => {
+      await page.locator(".jet-checkboxes-list__button").nth(1).click();
+      await page.mouse.move(0, 0);
+    },
+    artboard: "CasesFilter",
+    capture: "cases-list-ryf0i7",
+    name: "cases-filter-chosen",
+    page: "cases-list",
+    path: "/cases/",
+  },
+  {
+    act: async (page) => {
       const item = page
         .locator(".elementor-location-header > section:first-child .jet-menu > li")
         .first();
