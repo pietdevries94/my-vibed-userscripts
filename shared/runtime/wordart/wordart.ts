@@ -79,25 +79,47 @@ interface WordArtEntry {
 }
 
 /** How far ahead of the screen a WordArt is painted, so it is ready when scrolled to. */
-const PAINT_AHEAD = "100% 0px";
+const PAINT_AHEAD = "300% 0px";
+
+type Paints = Map<Element, () => Promise<void>>;
+
+/** Paints a box's canvas, once: a later call for the same box does nothing. */
+function paintOnce(paints: Paints, target: Element): void {
+  const paint = paints.get(target);
+  paints.delete(target);
+  void paint?.();
+}
+
+/** Paints the boxes left one at a time while the page is idle, so scrolling finds them painted. */
+function paintRestWhenIdle(view: Window, paints: Paints, observer: IntersectionObserver): void {
+  const paintNext = (): void => {
+    const [next] = paints.keys();
+    if (next !== undefined) {
+      observer.unobserve(next);
+      paintOnce(paints, next);
+      view.requestIdleCallback(paintNext);
+    }
+  };
+  view.requestIdleCallback(paintNext);
+}
 
 /**
- * Paints each canvas once it comes near the screen: the boxes take their room at once, and a
- * page of headings costs only the ones in view.
+ * Paints each canvas once it comes near the screen, then the rest while the page is idle: the
+ * boxes take their room at once, and load costs only the ones in view.
  */
-function paintWhenNear(document: Document, paints: Map<Element, () => Promise<void>>): void {
-  const View = document.defaultView?.IntersectionObserver;
-  if (View === undefined) {
-    for (const paint of paints.values()) {
-      void paint();
+function paintWhenNear(document: Document, paints: Paints): void {
+  const view = document.defaultView;
+  if (view === null || view.IntersectionObserver === undefined) {
+    for (const target of paints.keys()) {
+      paintOnce(paints, target);
     }
     return;
   }
-  const observer = new View(
+  const observer = new view.IntersectionObserver(
     (records) => {
       for (const record of records.filter(({ isIntersecting }) => isIntersecting)) {
         observer.unobserve(record.target);
-        void paints.get(record.target)?.();
+        paintOnce(paints, record.target);
       }
     },
     { rootMargin: PAINT_AHEAD },
@@ -105,6 +127,7 @@ function paintWhenNear(document: Document, paints: Map<Element, () => Promise<vo
   for (const target of paints.keys()) {
     observer.observe(target);
   }
+  paintRestWhenIdle(view, paints, observer);
 }
 
 /** Puts one planned WordArt in its element, empty, and returns its box and how to paint it. */
@@ -126,7 +149,7 @@ function placeWordArt(
 
 /** Puts each planned WordArt in its element, behind the element's own content, now visually hidden. */
 function placeWordArts(entries: WordArtEntry[], plans: WordArtPlan[]): void {
-  const paints = new Map(
+  const paints: Paints = new Map(
     entries.flatMap((entry, index) => {
       const plan = plans[index];
       return plan === undefined ? [] : [placeWordArt(entry, plan)];

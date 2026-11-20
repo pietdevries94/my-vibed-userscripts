@@ -12,6 +12,12 @@ const WINDOW_CLASS = "kabisa98-window";
 const PICTURE_WINDOW_CLASS = "kabisa98-picture-window";
 /** A section whose photo stays put while the page scrolls: the photo goes. */
 const FIXED_PHOTO_CLASS = "kabisa98-fixed-photo";
+/** A section whose background is a gradient: it goes. */
+const GRADIENT_CLASS = "kabisa98-gradient";
+/** The class Elementor adds once it has loaded a section's background. */
+const LAZY_LOADED_CLASS = "e-lazyloaded";
+/** A widget the site aligns to the right, aligned to the start in a window. */
+const ALIGN_START_CLASS = "kabisa98-align-start";
 /** A text widget on a section's photo, which gets a pane to read on. */
 const ON_PHOTO_CLASS = "kabisa98-on-photo";
 /** A WordArt heading after the first in its window, such as one step of a list. */
@@ -26,6 +32,9 @@ const HEADER_SELECTOR = ".elementor-location-header";
 const FOOTER_SELECTOR = ".elementor-location-footer";
 /** The page title's WordArt; section headings take the others in turn. */
 const PAGE_TITLE_STYLE: WordArtStyle = "rainbow";
+/** Headings longer than this many characters get a wide style: a narrow one runs the words together. */
+const LONG_HEADING_LENGTH = 24;
+const WIDE_HEADING_STYLES: readonly WordArtStyle[] = ["horizon", "sunset", "aqua"];
 const SECTION_HEADING_STYLES: readonly WordArtStyle[] = [
   "superhero",
   "horizon",
@@ -99,7 +108,11 @@ function headingWordArts(document: Document): WordArtEntry[] {
     if (element.localName === "h1") {
       return { element, style: PAGE_TITLE_STYLE };
     }
-    const style = SECTION_HEADING_STYLES[sectionHeadingCount % SECTION_HEADING_STYLES.length];
+    const styles =
+      (element.textContent?.trim().length ?? 0) > LONG_HEADING_LENGTH
+        ? WIDE_HEADING_STYLES
+        : SECTION_HEADING_STYLES;
+    const style = styles[sectionHeadingCount % styles.length];
     sectionHeadingCount += 1;
     return { element, style: style ?? PAGE_TITLE_STYLE };
   });
@@ -121,22 +134,67 @@ function markSubheadings(headings: HTMLElement[]): void {
 const TEXT_WIDGET_SELECTOR =
   ".elementor-widget-text-editor, .elementor-widget-icon-list, .elementor-widget-heading:not(:has(h1, h2))";
 
+/** Elementor's sections, whose background can be a photo or a gradient. */
+const BACKGROUND_SECTION_SELECTOR = ".e-con, .elementor-section";
+
 /**
- * Marks every section with a fixed background photo, whose photo goes, and the text widgets on
- * every other section's photo. CSS cannot select by a computed background.
+ * Marks a section by its background, which CSS cannot select by: a gradient goes, as Windows 98
+ * has none; a photo fixed behind the scrolling page goes; the text widgets on any other photo
+ * get a pane to read on.
+ */
+function markPhoto(section: HTMLElement): void {
+  const style = section.ownerDocument.defaultView?.getComputedStyle(section);
+  const image = style?.backgroundImage ?? "none";
+  const isGradient = image !== "none" && !image.includes("url(");
+  const isFixed =
+    image.includes("url(") &&
+    (style?.backgroundAttachment ?? "").split(",").some((value) => value.trim() === "fixed");
+  section.classList.toggle(GRADIENT_CLASS, isGradient);
+  section.classList.toggle(FIXED_PHOTO_CLASS, isFixed);
+  if (image.includes("url(") && !isFixed && section.closest(".jet-listing-grid__item") === null) {
+    for (const widget of section.querySelectorAll(TEXT_WIDGET_SELECTOR)) {
+      widget.classList.add(ON_PHOTO_CLASS);
+    }
+  }
+}
+
+/**
+ * Marks every section now, and each again when Elementor loads its background late: it lazy
+ * loads backgrounds when a section comes near the screen.
  */
 function markPhotos(document: Document): void {
-  const view = document.defaultView;
-  for (const section of document.querySelectorAll<HTMLElement>(".e-con, .elementor-section")) {
-    const style = view?.getComputedStyle(section);
-    const hasPhoto = style !== undefined && style.backgroundImage !== "none";
-    const isFixed =
-      hasPhoto && style.backgroundAttachment.split(",").some((value) => value.trim() === "fixed");
-    section.classList.toggle(FIXED_PHOTO_CLASS, isFixed);
-    if (hasPhoto && !isFixed && section.closest(".jet-listing-grid__item") === null) {
-      for (const widget of section.querySelectorAll(TEXT_WIDGET_SELECTOR)) {
-        widget.classList.add(ON_PHOTO_CLASS);
+  for (const section of document.querySelectorAll<HTMLElement>(BACKGROUND_SECTION_SELECTOR)) {
+    markPhoto(section);
+  }
+  const Observer = document.defaultView?.MutationObserver;
+  if (Observer === undefined || document.body === null) {
+    return;
+  }
+  new Observer((records) => {
+    for (const { target, oldValue } of records) {
+      const isNewlyLoaded =
+        target instanceof HTMLElement &&
+        target.classList.contains(LAZY_LOADED_CLASS) &&
+        !(oldValue ?? "").split(" ").includes(LAZY_LOADED_CLASS);
+      if (isNewlyLoaded) {
+        markPhoto(target);
       }
+    }
+  }).observe(document.body, { attributeFilter: ["class"], attributeOldValue: true, subtree: true });
+}
+
+/**
+ * Marks text that the site aligns to the right inside a window: it reads from the left, so two
+ * columns sit next to each other rather than at the window's far edges.
+ */
+function markRightAligned(document: Document): void {
+  const view = document.defaultView;
+  for (const widget of document.querySelectorAll<HTMLElement>(
+    `.${WINDOW_CLASS} .elementor-widget`,
+  )) {
+    const align = view?.getComputedStyle(widget).textAlign;
+    if (align === "right" || align === "end") {
+      widget.classList.add(ALIGN_START_CLASS);
     }
   }
 }
@@ -145,6 +203,7 @@ function startWindows98Mode(document: Document, location: { pathname: string }):
   document.documentElement.setAttribute(PAGE_ATTRIBUTE, pageType(location.pathname));
   markWindows(document);
   markPhotos(document);
+  markRightAligned(document);
   const wordArts = headingWordArts(document);
   markSubheadings(wordArts.map(({ element }) => element));
   showAsWordArt(wordArts);

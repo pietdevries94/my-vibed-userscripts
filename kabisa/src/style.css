@@ -432,6 +432,20 @@
     box-shadow: var(--win98-raised) !important;
   }
 
+  & .kabisa98-gradient {
+    background-image: none !important;
+  }
+
+  /* Text the site aligns to the right reads from the left in a window. */
+  & .kabisa98-align-start,
+  & .kabisa98-align-start :is(h1, h2, h3, h4, h5, h6, p, li) {
+    text-align: start !important;
+  }
+
+  & .kabisa98-align-start .elementor-icon-list-items {
+    justify-content: flex-start !important;
+  }
+
   & .elementor-motion-effects-layer {
     display: none !important;
   }
@@ -501,8 +515,8 @@
   }
 
   /* Headings below the WordArt: 13px bold, as a page title. */
-  & :is(h3, h4, h5, h6),
-  & :is(h3, h4, h5, h6) * {
+  & :is(h3, h4, h5, h6):not([data-wordart]),
+  & :is(h3, h4, h5, h6):not([data-wordart]) * {
     font-family: var(--win98-font) !important;
     line-height: normal !important;
     letter-spacing: normal !important;
@@ -697,12 +711,8 @@
     box-shadow: var(--win98-raised) !important;
   }
 
-  /* A caption over a card's photo sits on a small grey label, so its black text reads. */
-  &
-    .jet-listing-grid__item
-    .elementor
-    > .e-con
-    :is(.e-con, .elementor-column):has(:is(h1, h2, h3, h4, p)) {
+  /* A case card's caption, over its photo, sits on a small grey label, so its black text reads. */
+  & .jet-listing-grid__item .elementor > .e-con.case .e-con:has(:is(h1, h2, h3, h4, p)) {
     align-self: flex-end !important;
     width: auto !important;
     max-width: calc(100% - 16px);
