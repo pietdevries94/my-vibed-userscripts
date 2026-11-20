@@ -18,7 +18,8 @@ async function onEveryPageType(
     await page.request.get(
       `${fakeSiteOrigin}/__dev/show-capture?page=${type.page}&name=${type.capture}`,
     );
-    await page.goto(fakeSiteOrigin + type.path);
+    // DOM ready is enough: the script runs then, and a scrubbed picture can keep "load" waiting.
+    await page.goto(fakeSiteOrigin + type.path, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(SETTLE_MS);
     const failures = await page.evaluate(find);
     return failures.map((failure) => `${type.page}: ${failure}`);
