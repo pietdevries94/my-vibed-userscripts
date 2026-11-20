@@ -158,14 +158,18 @@ function markPhoto(section: HTMLElement): void {
   }
 }
 
-/**
- * Marks every section now, and each again when Elementor loads its background late: it lazy
- * loads backgrounds when a section comes near the screen.
- */
+/** Marks every section by the background it has now. */
 function markPhotos(document: Document): void {
   for (const section of document.querySelectorAll<HTMLElement>(BACKGROUND_SECTION_SELECTOR)) {
     markPhoto(section);
   }
+}
+
+/**
+ * Marks a section again when Elementor loads its background late: it lazy loads backgrounds when
+ * a section comes near the screen.
+ */
+function watchLazyPhotos(document: Document): void {
   const Observer = document.defaultView?.MutationObserver;
   if (Observer === undefined || document.body === null) {
     return;
@@ -199,11 +203,27 @@ function markRightAligned(document: Document): void {
   }
 }
 
+/**
+ * Marks what only the site's computed styles show. It runs again when the page has loaded:
+ * Elementor's stylesheets for a page can arrive after the script starts.
+ */
+function markByStyle(document: Document): void {
+  markPhotos(document);
+  markRightAligned(document);
+}
+
 function startWindows98Mode(document: Document, location: { pathname: string }): void {
   document.documentElement.setAttribute(PAGE_ATTRIBUTE, pageType(location.pathname));
   markWindows(document);
-  markPhotos(document);
-  markRightAligned(document);
+  markByStyle(document);
+  watchLazyPhotos(document);
+  document.defaultView?.addEventListener(
+    "load",
+    () => {
+      markByStyle(document);
+    },
+    { once: true },
+  );
   const wordArts = headingWordArts(document);
   markSubheadings(wordArts.map(({ element }) => element));
   showAsWordArt(wordArts);

@@ -45,3 +45,13 @@ Diff results in brackets come from a scratch run with the same masks and pixel r
 - `sections-not-windows`, `headings-without-wordart`, `rounded-corners`: each fails on every page
   type with the mode off, and passes with it on.
 - `sideways-scroll`: passes with the mode on and off; it guards against windows that grow too wide.
+- `widgets-overlap`: fails on a case page's two lists with the site's negative margin under each
+  label, and passes with it reset.
+
+## Bugs the owner found
+
+| Bug                                         | Fix                                                   | Covered by                     |
+| ------------------------------------------- | ----------------------------------------------------- | ------------------------------ |
+| Text on a photo without a pane              | Backgrounds checked again on `load`: late stylesheets | unit test                      |
+| A case's list labels drawn over their links | Widget containers lose the site's block margins       | `widgets-overlap`              |
+| A white line between columns                | Column lines and the divider widget are etched lines  | cases-detail, jobs-detail diff |

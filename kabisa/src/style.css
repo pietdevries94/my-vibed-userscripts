@@ -480,9 +480,36 @@
   }
 
   /* Widgets keep their own spacing small too. */
-  & .kabisa98-window .elementor-widget:not(.jet-listing-grid__item *) {
+  & .kabisa98-window .elementor-widget:not(.jet-listing-grid__item *),
+  &
+    .kabisa98-window
+    .elementor-widget:not(.jet-listing-grid__item *)
+    > .elementor-widget-container {
     --kit-widget-spacing: 8px !important;
     margin-block: 0 !important;
+  }
+
+  /* An old-style column spaces its widgets as a flex container does. */
+  & .kabisa98-window .elementor-widget-wrap:not(.jet-listing-grid__item *) {
+    row-gap: 8px;
+  }
+
+  /* A line the site draws between columns is an etched line: grey, then white at the edge. A
+     column without a line keeps none, as its border style stays the site's. */
+  & .kabisa98-window .elementor-widget-wrap {
+    border-inline-end-width: 2px !important;
+    border-image: repeating-linear-gradient(
+        to left,
+        var(--win98-highlight) 0 1px,
+        var(--win98-shadow) 1px 2px
+      )
+      0 2 0 0 !important;
+  }
+
+  & .kabisa98-window .elementor-divider-separator {
+    border-block-start: 0 !important;
+    block-size: 2px;
+    box-shadow: var(--win98-etched) !important;
   }
 
   /* Section backgrounds, overlays and dividers give way to the window face. */

@@ -59,3 +59,19 @@ test("a window with only a background photo is a picture window", () => {
     [true, false],
   );
 });
+
+const LATE_PHOTO_PAGE = `<body>
+<div class="e-con e-parent" id="photo"><div class="elementor-widget elementor-widget-text-editor"><p>Invented text</p></div></div>
+</body>`;
+
+test("a photo from a stylesheet that loads after the page still gets panes for its text", () => {
+  const { window } = new JSDOM(LATE_PHOTO_PAGE);
+  const { document } = window;
+  startWindows98Mode(document, { pathname: "/" });
+  const style = document.createElement("style");
+  style.textContent = `#photo { background-image: url("invented.jpg"); }`;
+  document.head.append(style);
+  window.dispatchEvent(new window.Event("load"));
+  const text = document.querySelector(".elementor-widget-text-editor");
+  assert.equal(text?.classList.contains("kabisa98-on-photo"), true);
+});

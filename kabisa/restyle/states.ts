@@ -10,6 +10,7 @@ import {
   everySectionIsAWindow,
   noRoundedCorners,
   noSidewaysScroll,
+  widgetsDoNotOverlap,
   wordArtIsDrawn,
   wordArtIsWhole,
 } from "./checks.ts";
@@ -102,6 +103,7 @@ const config: RestyleConfig = {
     wordArtIsWhole,
     noRoundedCorners,
     noSidewaysScroll,
+    widgetsDoNotOverlap,
   ],
   masks: { design: "[data-glyph] { visibility: hidden !important; }", site: SITE_MASK },
   settings: {},

@@ -103,6 +103,31 @@ function sidewaysScroll(): string[] {
     : [];
 }
 
+/**
+ * No widget in a window draws over the next one in its column: a negative margin from the site
+ * can pull it up once the text is smaller.
+ */
+function overlappingWidgets(): string[] {
+  return [...document.querySelectorAll(".kabisa98-window .elementor-widget")]
+    .filter((widget) => widget.closest(".jet-listing-grid__item") === null)
+    .flatMap((widget) => {
+      const next = widget.nextElementSibling;
+      if (next === null || !next.classList.contains("elementor-widget")) {
+        return [];
+      }
+      const [above, below] = [widget, next].map((part) =>
+        (
+          part.querySelector(":scope > .elementor-widget-container") ?? part
+        ).getBoundingClientRect(),
+      );
+      const isSideBySide = below.left >= above.right || below.right <= above.left;
+      const isEmpty = above.height === 0 || below.height === 0;
+      return !isSideBySide && !isEmpty && below.top < above.bottom - 1
+        ? [`widgets overlap: ${next.className.slice(0, 60)}`]
+        : [];
+    });
+}
+
 const everySectionIsAWindow: FailureCheck = {
   failures: async (page, origin) => onEveryPageType(page, origin, sectionsNotWindows),
   name: "sections-not-windows",
@@ -128,10 +153,16 @@ const noSidewaysScroll: FailureCheck = {
   name: "sideways-scroll",
 };
 
+const widgetsDoNotOverlap: FailureCheck = {
+  failures: async (page, origin) => onEveryPageType(page, origin, overlappingWidgets),
+  name: "widgets-overlap",
+};
+
 export {
   everySectionIsAWindow,
   noRoundedCorners,
   noSidewaysScroll,
   wordArtIsDrawn,
+  widgetsDoNotOverlap,
   wordArtIsWhole,
 };
