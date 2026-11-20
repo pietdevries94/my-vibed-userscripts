@@ -2,7 +2,7 @@
 
 One row per state. A row is done with a capture, an artboard, CSS and a `restyle:diff` result. The
 artboards were drawn from the shared Windows 98 components at the positions of the first CSS
-render, so they are regression baselines until the owner approves them on the canvas (Kabisa 98).
+render, on the canvas Kabisa 98; Claude updates them with each design change.
 Diff results in brackets come from a scratch run with the same masks and pixel rule, not from
 `npm run restyle:diff`.
 
