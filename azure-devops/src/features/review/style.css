@@ -22,6 +22,17 @@
   font-size: 0.875rem;
 }
 
+/* On a narrow screen the box opens in a panel too narrow for three buttons in a row.
+   They wrap and fill each line, spaced by gap, not by Azure DevOps's margins. */
+.bolt-callout .repos-discussion-thread-reply :has(> .fix-ado-review-add) {
+  gap: 8px;
+
+  > .bolt-button {
+    flex: 1 1 auto;
+    margin-inline: 0;
+  }
+}
+
 .fix-ado-review-add.disabled {
   cursor: default;
   opacity: 0.5;
