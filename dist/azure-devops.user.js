@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Fix Azure DevOps
 // @namespace    https://github.com/pietdevries94/my-vibed-userscripts
-// @version      1.33.0
+// @version      1.33.1
 // @description  Adds missing features to Azure DevOps. A settings panel in the top bar turns each one on or off and marks new ones. General: Pull request lists and boards that reload on changes; A button that collapses the side panel of the inbox, Work and the organization home, as on a project. Appearance: Light or Dark to match the system; Avatar initials; A Windows 98 mode, a work in progress and off by default. Pull request lists: Required reviewers first; How long ago each active pull request was published, in red after two weekdays; The linked work item's id on each pull request, in a colour shared by the pull requests of one work item, with a switch that groups the lists by work item; The Assigned to me tabs under each other, as cards that fold on their own, so you scroll through them all; The lists as a table, with a column per field under a header, on by default with a Table switch; A Hide drafts switch, with a banner in each card that counts the hidden drafts and a button that shows them. Comments and activity: Oldest first, with a button to flip the order; Pushes folded to one line, with a button that shows their commits; Lines that add reviewers joined to one; A New chip that glows on pushes and other changes you have not seen; A button that scrolls to the bottom; A chip with each thread's status; Threads that collapse, with buttons that collapse or expand all of them, or only the done ones; Resolved, Won't fix and Closed threads that start collapsed, unless a comment is unread; Unread comments that glow, with buttons to the first and next unread. Code review: Reviews that post your pending comments in one go, with your vote; A Viewed checkbox on each file in the Files tab, as on GitHub, with viewed files and folders collapsed and buttons to expand or collapse them; Starred reviewers to add in one click, also on a new pull request. Pipelines: Pipeline status on each pull request in the lists; Each check's warnings and errors above the description, in a box that collapses; A Pipeline tab with runs, stages, steps, warnings, errors and logs, and buttons to start, cancel or open a run; A pipeline run page's tabs, such as Code Coverage, as tabs of the pull request. Boards: Days in column dots on cards, with a toggle per column.
 // @match        https://dev.azure.com/*
 // @match        https://*.visualstudio.com/*
@@ -10259,7 +10259,7 @@ html[data-fix-ado-win98]:is(
   }
 
   // azure-devops/src/features/review/comment-boxes.ts
-  var BOX_SELECTOR = ".repos-discussion-thread-reply", NEW_THREAD_CLASS = /(?:^|\s)threadId--\d+(?:\s|$)/u, DIFF_ROW_SELECTOR = ".repos-diff-contents-row", LINE_CELL_SELECTOR = ".repos-line-content", FILE_CARD_SELECTOR = ".repos-summary-header", FILE_PATH_SELECTOR = ":scope > div:first-child .secondary-text.text-ellipsis", OVERVIEW_BOX_SELECTOR = ".repos-comment-card", NOT_LINE_TEXT_SELECTOR = '.screen-reader-only, [aria-hidden="true"]';
+  var BOX_SELECTOR = ".repos-discussion-thread-reply", NEW_THREAD_CLASS = /(?:^|\s)threadId--\d+(?:\s|$)/u, DIFF_ROW_SELECTOR = ".repos-diff-contents-row", LINE_CELL_SELECTOR = ".repos-line-content", FILE_CARD_SELECTOR = ".repos-summary-header", FILE_PATH_SELECTOR = ":scope > div:first-child .secondary-text.text-ellipsis", OVERVIEW_BOX_SELECTOR = ".repos-comment-card", COMMENT_PANEL_SELECTOR = ".bolt-callout", FOLDED_BOX_ROW_SELECTOR = `${DIFF_ROW_SELECTOR}:has(.repos-editor-discussion-expand[aria-label=""])`, NOT_LINE_TEXT_SELECTOR = '.screen-reader-only, [aria-hidden="true"]';
   function lineTextOf(cell2) {
     let copy = cell2.cloneNode(!0);
     for (let extra of copy.querySelectorAll(NOT_LINE_TEXT_SELECTOR))
@@ -10291,9 +10291,13 @@ html[data-fix-ado-win98]:is(
     let anchor = editorAnchorOf(box);
     return anchor === null ? null : { kind: "line", ...anchor };
   }
+  function commentPanelAnchorOf(box) {
+    let foldedRows = box.ownerDocument.querySelectorAll(FOLDED_BOX_ROW_SELECTOR), [foldedRow] = foldedRows;
+    return foldedRows.length === 1 && foldedRow !== void 0 ? lineAnchorOf(foldedRow) : null;
+  }
   function anchorOf(box) {
     let boxRow = box.closest(DIFF_ROW_SELECTOR);
-    return boxRow !== null ? lineAnchorOf(boxRow) : box.closest(ZONE_SELECTOR) !== null ? editorBoxAnchorOf(box) : box.closest(OVERVIEW_BOX_SELECTOR) === null ? null : { kind: "general" };
+    return boxRow !== null ? lineAnchorOf(boxRow) : box.closest(ZONE_SELECTOR) !== null ? editorBoxAnchorOf(box) : box.closest(OVERVIEW_BOX_SELECTOR) !== null ? { kind: "general" } : box.closest(COMMENT_PANEL_SELECTOR) === null ? null : commentPanelAnchorOf(box);
   }
   function commentBoxOf(box) {
     let textarea = [...box.querySelectorAll("textarea")].find(
@@ -12005,6 +12009,17 @@ ${content}`
   > .bolt-button.primary:not(.fix-ado-review-add)::after {
   content: "Add single comment" / "";
   font-size: 0.875rem;
+}
+
+/* On a narrow screen the box opens in a panel too narrow for three buttons in a row.
+   They wrap and fill each line, spaced by gap, not by Azure DevOps's margins. */
+.bolt-callout .repos-discussion-thread-reply :has(> .fix-ado-review-add) {
+  gap: 8px;
+
+  > .bolt-button {
+    flex: 1 1 auto;
+    margin-inline: 0;
+  }
 }
 
 .fix-ado-review-add.disabled {
