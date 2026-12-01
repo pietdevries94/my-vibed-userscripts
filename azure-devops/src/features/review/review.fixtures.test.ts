@@ -234,3 +234,53 @@ test(
     assert.deepEqual([page.copied, page.stored.has(KEY)], [["Too late"], false]);
   },
 );
+
+test(
+  "on a narrow screen a box in Azure DevOps's comment panel adds a comment on the line it folded under",
+  { skip },
+  async () => {
+    const page = loadReviewPage("pr-files-narrow-composer");
+    page.sync();
+    await settle();
+    const textarea = boxTextarea(page);
+    assert.ok(textarea.closest(".bolt-callout") !== null);
+    page.type(textarea, "Why this pattern?");
+    page.sync();
+    page.button("Start a review").click();
+
+    const [comment] = page.store.pending(KEY);
+    const foldedRow = page.document
+      .querySelector(".repos-editor-discussion-expand")
+      ?.closest(".repos-diff-contents-row");
+    const lineCell =
+      foldedRow?.previousElementSibling?.querySelector<HTMLElement>(".repos-line-content");
+    assert.ok(lineCell !== null && lineCell !== undefined);
+    assert.equal(comment?.content, "Why this pattern?");
+    assert.equal(comment.anchor?.line, Number(lineCell.dataset.oline ?? lineCell.dataset.mline));
+    assert.equal(comment.anchor.side, lineCell.dataset.mline === undefined ? "left" : "right");
+    assert.equal(page.posted.length, 0);
+  },
+);
+
+test(
+  "on a narrow screen a folded thread elsewhere in the diff does not hide the box's line",
+  { skip },
+  () => {
+    const page = loadReviewPage("pr-files-narrow-composer");
+    const foldedRow = page.document
+      .querySelector(".repos-editor-discussion-expand")
+      ?.closest(".repos-diff-contents-row");
+    assert.ok(foldedRow !== null && foldedRow !== undefined);
+    // An existing thread folds into the same row, with a label on its button.
+    const thread = page.document.importNode(foldedRow, true);
+    thread
+      .querySelector(".repos-editor-discussion-expand")
+      ?.setAttribute("aria-label", "2 comments");
+    foldedRow.parentElement?.lastElementChild?.before(thread);
+    page.sync();
+    page.type(boxTextarea(page), "Why this pattern?");
+    page.sync();
+    page.button("Start a review").click();
+    assert.equal(page.store.pending(KEY).length, 1);
+  },
+);

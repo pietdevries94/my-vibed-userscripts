@@ -24,6 +24,13 @@ const FILE_CARD_SELECTOR = ".repos-summary-header";
 /** The full path under the file name in a file card's header. */
 const FILE_PATH_SELECTOR = ":scope > div:first-child .secondary-text.text-ellipsis";
 const OVERVIEW_BOX_SELECTOR = ".repos-comment-card";
+/**
+ * On a narrow screen Azure DevOps opens a box in a comment panel. Under its line in the
+ * diff stays a folded row with only a button that opens the panel. A thread folds the
+ * same way, but its button has a label; a new thread's button has an empty one.
+ */
+const COMMENT_PANEL_SELECTOR = ".bolt-callout";
+const FOLDED_BOX_ROW_SELECTOR = `${DIFF_ROW_SELECTOR}:has(.repos-editor-discussion-expand[aria-label=""])`;
 /** Parts of a line cell that are not the line's text. */
 const NOT_LINE_TEXT_SELECTOR = '.screen-reader-only, [aria-hidden="true"]';
 
@@ -84,6 +91,16 @@ function editorBoxAnchorOf(box: Element): BoxAnchor | null {
   return anchor === null ? null : { kind: "line", ...anchor };
 }
 
+/**
+ * A box in the comment panel sits on the line its folded row is under. With more than one
+ * folded new thread the script cannot tell which one the panel belongs to.
+ */
+function commentPanelAnchorOf(box: Element): BoxAnchor | null {
+  const foldedRows = box.ownerDocument.querySelectorAll(FOLDED_BOX_ROW_SELECTOR);
+  const [foldedRow] = foldedRows;
+  return foldedRows.length === 1 && foldedRow !== undefined ? lineAnchorOf(foldedRow) : null;
+}
+
 /** Null for a box whose place the script cannot read. */
 function anchorOf(box: Element): BoxAnchor | null {
   const boxRow = box.closest(DIFF_ROW_SELECTOR);
@@ -93,7 +110,10 @@ function anchorOf(box: Element): BoxAnchor | null {
   if (box.closest(ZONE_SELECTOR) !== null) {
     return editorBoxAnchorOf(box);
   }
-  return box.closest(OVERVIEW_BOX_SELECTOR) === null ? null : { kind: "general" };
+  if (box.closest(OVERVIEW_BOX_SELECTOR) !== null) {
+    return { kind: "general" };
+  }
+  return box.closest(COMMENT_PANEL_SELECTOR) === null ? null : commentPanelAnchorOf(box);
 }
 
 function commentBoxOf(box: Element): CommentBox | null {
