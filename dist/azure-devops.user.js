@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Fix Azure DevOps
 // @namespace    https://github.com/pietdevries94/my-vibed-userscripts
-// @version      1.32.1
-// @description  Adds missing features to Azure DevOps. A settings panel in the top bar turns each one on or off and marks new ones. General: Pull request lists and boards that reload on changes; A button that collapses the side panel of the inbox, Work and the organization home, as on a project. Appearance: Light or Dark to match the system; Avatar initials; A Windows 98 mode, a work in progress and off by default. Pull request lists: Required reviewers first; How long ago each active pull request was published, in red after two weekdays; The linked work item's id on each pull request, in a colour shared by the pull requests of one work item, with a switch that groups the lists by work item; The Assigned to me tabs under each other, as cards that fold on their own, so you scroll through them all; The lists as a table, with a column per field under a header, on by default with a Table switch. Comments and activity: Oldest first, with a button to flip the order; Pushes folded to one line, with a button that shows their commits; Lines that add reviewers joined to one; A New chip that glows on pushes and other changes you have not seen; A button that scrolls to the bottom; A chip with each thread's status; Threads that collapse, with buttons that collapse or expand all of them, or only the done ones; Resolved, Won't fix and Closed threads that start collapsed, unless a comment is unread; Unread comments that glow, with buttons to the first and next unread. Code review: Reviews that post your pending comments in one go, with your vote; A Viewed checkbox on each file in the Files tab, as on GitHub, with viewed files and folders collapsed and buttons to expand or collapse them; Starred reviewers to add in one click, also on a new pull request. Pipelines: Pipeline status on each pull request in the lists; Each check's warnings and errors above the description, in a box that collapses; A Pipeline tab with runs, stages, steps, warnings, errors and logs, and buttons to start, cancel or open a run; A pipeline run page's tabs, such as Code Coverage, as tabs of the pull request. Boards: Days in column dots on cards, with a toggle per column.
+// @version      1.33.0
+// @description  Adds missing features to Azure DevOps. A settings panel in the top bar turns each one on or off and marks new ones. General: Pull request lists and boards that reload on changes; A button that collapses the side panel of the inbox, Work and the organization home, as on a project. Appearance: Light or Dark to match the system; Avatar initials; A Windows 98 mode, a work in progress and off by default. Pull request lists: Required reviewers first; How long ago each active pull request was published, in red after two weekdays; The linked work item's id on each pull request, in a colour shared by the pull requests of one work item, with a switch that groups the lists by work item; The Assigned to me tabs under each other, as cards that fold on their own, so you scroll through them all; The lists as a table, with a column per field under a header, on by default with a Table switch; A Hide drafts switch, with a banner in each card that counts the hidden drafts and a button that shows them. Comments and activity: Oldest first, with a button to flip the order; Pushes folded to one line, with a button that shows their commits; Lines that add reviewers joined to one; A New chip that glows on pushes and other changes you have not seen; A button that scrolls to the bottom; A chip with each thread's status; Threads that collapse, with buttons that collapse or expand all of them, or only the done ones; Resolved, Won't fix and Closed threads that start collapsed, unless a comment is unread; Unread comments that glow, with buttons to the first and next unread. Code review: Reviews that post your pending comments in one go, with your vote; A Viewed checkbox on each file in the Files tab, as on GitHub, with viewed files and folders collapsed and buttons to expand or collapse them; Starred reviewers to add in one click, also on a new pull request. Pipelines: Pipeline status on each pull request in the lists; Each check's warnings and errors above the description, in a box that collapses; A Pipeline tab with runs, stages, steps, warnings, errors and logs, and buttons to start, cancel or open a run; A pipeline run page's tabs, such as Code Coverage, as tabs of the pull request. Boards: Days in column dots on cards, with a toggle per column.
 // @match        https://dev.azure.com/*
 // @match        https://*.visualstudio.com/*
 // @grant        GM_addStyle
@@ -3299,8 +3299,23 @@ html[data-fix-ado-win98]:is(
     [data-fix-ado-win98="pull-request-inbox"]
   )
   body {
-  .bolt-tabbar > .fix-ado-table-switch {
+  .bolt-tabbar > :is(.fix-ado-table-switch, .fix-ado-hide-drafts-switch) {
     align-self: center;
+  }
+
+  /* Hide drafts' banner above a card's list: a title bar's blue, with a push button. */
+  .fix-ado-hidden-drafts-banner {
+    gap: 8px;
+    padding: 2px 2px 2px 6px;
+    border: 0;
+    background: var(--win98-title);
+    color: var(--win98-title-text);
+    font: 700 11px/14px var(--win98-font);
+
+    & > .bolt-button {
+      padding: 0 6px;
+      font-size: 11px;
+    }
   }
 
   /* The card list: a list with coloured rows gives every row a column for the swatch, so the
@@ -18667,8 +18682,194 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
     styles: [style_default18]
   };
 
+  // azure-devops/src/core/list-switch.css
+  var list_switch_default = `/* A switch on the pull request lists. switch.css styles the switch; list-switch.ts places it. */
+.bolt-tabbar > .fix-ado-switch {
+  margin: 0 8px;
+}
+
+/* The inbox has no tab bar, so its switches get a bar of their own above the lists. */
+.fix-ado-list-switch-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+`;
+
+  // azure-devops/src/features/hide-drafts/hidden-drafts.ts
+  var LIST_SELECTOR = "table.repos-pr-list > tbody", PULL_REQUEST_ROW_SELECTOR2 = 'a.bolt-table-row[href*="/pullrequest/"]', GROUP_ROW_CLASS = "fix-ado-work-item-group", HIDDEN_DRAFT_ATTRIBUTE = "data-fix-ado-hidden-draft", ONLY_DRAFTS_ATTRIBUTE = "data-fix-ado-only-drafts", CARD_SELECTOR4 = ".repos-pr-section-card", TABLE_CONTAINER_SELECTOR2 = ".bolt-table-container", BANNER_CLASS = "fix-ado-hidden-drafts-banner", COUNT_CLASS = "fix-ado-hidden-drafts-count", onShowDraftsByBanner = /* @__PURE__ */ new WeakMap();
+  function setFlagAttribute(element4, name, isSet) {
+    element4.hasAttribute(name) !== isSet && element4.toggleAttribute(name, isSet);
+  }
+  function showGroupsWithOnlyDrafts(list, isHidden) {
+    let group2 = null, isOnlyDrafts = !0, close = () => {
+      group2 !== null && setFlagAttribute(group2, ONLY_DRAFTS_ATTRIBUTE, isHidden && isOnlyDrafts);
+    };
+    for (let child of list.children)
+      child.classList.contains(GROUP_ROW_CLASS) ? (close(), group2 = child, isOnlyDrafts = !0) : child.matches(PULL_REQUEST_ROW_SELECTOR2) && !child.hasAttribute(HIDDEN_DRAFT_ATTRIBUTE) && (isOnlyDrafts = !1);
+    close();
+  }
+  var bannerText = (hiddenCount) => `${hiddenCount} ${hiddenCount === 1 ? "draft" : "drafts"} hidden`;
+  function createBanner(document2) {
+    let banner = Object.assign(document2.createElement("div"), { className: BANNER_CLASS }), button2 = Object.assign(document2.createElement("button"), {
+      className: "bolt-button enabled bolt-focus-treatment",
+      type: "button"
+    });
+    return button2.append(
+      Object.assign(document2.createElement("span"), {
+        className: "bolt-button-text",
+        textContent: "Show drafts"
+      })
+    ), button2.addEventListener("click", () => {
+      onShowDraftsByBanner.get(banner)?.();
+    }), banner.append(Object.assign(document2.createElement("span"), { className: COUNT_CLASS }), button2), banner;
+  }
+  function bannerAbove(list, shown) {
+    let banner = shown ?? createBanner(list.ownerDocument);
+    return banner.nextElementSibling !== list && list.before(banner), banner;
+  }
+  function showCount(banner, hiddenCount) {
+    let count = banner.querySelector(`.${COUNT_CLASS}`), text = bannerText(hiddenCount);
+    count !== null && count.textContent !== text && (count.textContent = text);
+  }
+  function showBanner(card, onShowDrafts) {
+    let shown = card.querySelector(`.${BANNER_CLASS}`), hiddenCount = card.querySelectorAll(`[${HIDDEN_DRAFT_ATTRIBUTE}]`).length, list = card.querySelector(TABLE_CONTAINER_SELECTOR2);
+    if (hiddenCount === 0 || list === null) {
+      shown?.remove();
+      return;
+    }
+    let banner = bannerAbove(list, shown);
+    onShowDraftsByBanner.set(banner, onShowDrafts), showCount(banner, hiddenCount);
+  }
+  function showDraftsHidden(document2, isHidden, onShowDrafts) {
+    for (let list of document2.querySelectorAll(LIST_SELECTOR)) {
+      for (let row of list.querySelectorAll(`:scope > ${PULL_REQUEST_ROW_SELECTOR2}`))
+        setFlagAttribute(row, HIDDEN_DRAFT_ATTRIBUTE, isHidden && isDraftRow(row));
+      showGroupsWithOnlyDrafts(list, isHidden);
+    }
+    for (let card of document2.querySelectorAll(CARD_SELECTOR4))
+      showBanner(card, onShowDrafts);
+  }
+
+  // azure-devops/src/core/list-switch.ts
+  var BAR_CLASS2 = "fix-ado-list-switch-bar", TABBAR_SELECTOR4 = ".bolt-tabbar:has(> .bolt-tabbar-tabs)", PAGE_CONTENT_SELECTOR = ".page-content", onToggleBySwitch = /* @__PURE__ */ new WeakMap(), rankOf = (toggle) => Number(toggle.dataset.fixAdoListSwitchRank);
+  function createListSwitch(document2, { className, label, rank }) {
+    let toggle = createSwitch(document2, label);
+    return toggle.classList.add(className), toggle.dataset.fixAdoListSwitchRank = String(rank), toggle.addEventListener("click", () => {
+      onToggleBySwitch.get(toggle)?.();
+    }), toggle;
+  }
+  function placeByRank(container, toggle, end) {
+    if (toggle.parentElement === container)
+      return;
+    let next = [
+      ...container.querySelectorAll(":scope > [data-fix-ado-list-switch-rank]")
+    ].find((shown) => rankOf(shown) > rankOf(toggle)) ?? end;
+    next === null ? container.append(toggle) : next.before(toggle);
+  }
+  function placeInTabbar(document2, toggle) {
+    let tabbar = document2.querySelector(TABBAR_SELECTOR4);
+    return tabbar === null ? !1 : (placeByRank(tabbar, toggle, tabbar.querySelector(":scope > .bolt-header-commandbar")), !0);
+  }
+  function barAboveLists(content) {
+    let bar = content.querySelector(`:scope > .${BAR_CLASS2}`) ?? Object.assign(content.ownerDocument.createElement("div"), { className: BAR_CLASS2 });
+    return content.firstElementChild !== bar && content.prepend(bar), bar;
+  }
+  function placeAboveLists(document2, toggle) {
+    let content = document2.querySelector(PAGE_CONTENT_SELECTOR);
+    if (content === null) {
+      toggle.remove();
+      return;
+    }
+    placeByRank(barAboveLists(content), toggle, null);
+  }
+  function removeListSwitch(document2, { className }) {
+    document2.querySelector(`.${className}`)?.remove();
+    let bar = document2.querySelector(`.${BAR_CLASS2}`);
+    bar !== null && bar.childElementCount === 0 && bar.remove();
+  }
+  function showListSwitch(document2, listSwitch, state) {
+    if (state === null) {
+      removeListSwitch(document2, listSwitch);
+      return;
+    }
+    let toggle = document2.querySelector(`.${listSwitch.className}`) ?? createListSwitch(document2, listSwitch);
+    placeInTabbar(document2, toggle) || placeAboveLists(document2, toggle), onToggleBySwitch.set(toggle, state.onToggle), showSwitchOn(toggle, state.isOn);
+  }
+
+  // azure-devops/src/features/hide-drafts/style.css
+  var style_default19 = `/* Hidden drafts, and work item groups that only hold hidden drafts. hidden-drafts.ts marks them.
+   !important beats the display the Table switch gives its rows. */
+[data-fix-ado-hidden-draft],
+[data-fix-ado-only-drafts] {
+  display: none !important;
+}
+
+/* The banner above a card's list: how many drafts the card hides, and Show drafts. Blue, as
+   Azure DevOps's info messages. */
+.fix-ado-hidden-drafts-banner {
+  --fix-ado-banner-blue: var(--communication-background, rgb(0, 120, 212));
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--fix-ado-banner-blue) 30%, transparent);
+  background: color-mix(in srgb, var(--fix-ado-banner-blue) 10%, transparent);
+  color: var(--text-primary-color, rgba(0, 0, 0, 0.9));
+  font-size: 12px;
+
+  & > .bolt-button {
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .fix-ado-hidden-drafts-banner {
+    border-bottom-color: CanvasText;
+  }
+}
+`;
+
+  // azure-devops/src/features/hide-drafts/index.ts
+  var IS_HIDDEN_KEY = "hide-drafts-on", HIDE_DRAFTS_SWITCH = {
+    className: "fix-ado-hide-drafts-switch",
+    label: "Hide drafts",
+    rank: 1
+  }, hideDrafts = {
+    change: { kind: "new", version: "1.33.0" },
+    description: "A Hide drafts switch on the lists, with a banner in each card that counts the hidden drafts and shows them again.",
+    id: "hide-drafts",
+    name: "Hide drafts",
+    start({ document: document2 }) {
+      let isHidden = GM_getValue(IS_HIDDEN_KEY, !1), isList = !1;
+      function show3() {
+        showDraftsHidden(document2, isList && isHidden, showDrafts), showListSwitch(
+          document2,
+          HIDE_DRAFTS_SWITCH,
+          isList ? { isOn: isHidden, onToggle: toggle } : null
+        );
+      }
+      function setHidden2(isOn2) {
+        isHidden = isOn2, GM_setValue(IS_HIDDEN_KEY, isHidden), show3();
+      }
+      function toggle() {
+        setHidden2(!isHidden);
+      }
+      function showDrafts() {
+        setHidden2(!1);
+      }
+      return {
+        sync({ page }) {
+          isList = page.kind === "pull-request-list" || page.kind === "pull-request-inbox", show3();
+        }
+      };
+    },
+    styles: [switch_default, list_switch_default, style_default19]
+  };
+
   // azure-devops/src/features/linked-work-item/work-item-group-rows.ts
-  var GROUP_ROW_CLASS = "fix-ado-work-item-group", PULL_REQUEST_ROW_SELECTOR2 = ':scope > a.bolt-table-row[href*="/pullrequest/"]';
+  var GROUP_ROW_CLASS2 = "fix-ado-work-item-group", PULL_REQUEST_ROW_SELECTOR3 = ':scope > a.bolt-table-row[href*="/pullrequest/"]';
   function placeBefore(list, node, before) {
     node.parentNode === list ? list.moveBefore(node, before) : before === null ? list.append(node) : before.before(node);
   }
@@ -18681,13 +18882,13 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
   }
   function createGroupRow(list, key) {
     let { ownerDocument } = list, row = ownerDocument.createElement("tr");
-    row.className = GROUP_ROW_CLASS, row.dataset.fixAdoWorkItemGroup = key;
+    row.className = GROUP_ROW_CLASS2, row.dataset.fixAdoWorkItemGroup = key;
     let cell2 = ownerDocument.createElement("td");
     return cell2.colSpan = list.closest("table")?.querySelectorAll("col").length ?? 1, row.append(cell2), row;
   }
   function groupRowFor(list, key) {
     return [
-      ...list.querySelectorAll(`:scope > .${GROUP_ROW_CLASS}`)
+      ...list.querySelectorAll(`:scope > .${GROUP_ROW_CLASS2}`)
     ].find((row) => row.dataset.fixAdoWorkItemGroup === key) ?? createGroupRow(list, key);
   }
   var workItemHref = (basePath2, workItemId) => workItemId === null ? null : `${basePath2}/_workitems/edit/${workItemId}`;
@@ -18709,7 +18910,7 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
   }
   var rowIndex = (row) => Number(row.getAttribute("aria-rowindex"));
   function orderedNodes(list, basePath2, groups) {
-    return groups === null ? [...list.querySelectorAll(PULL_REQUEST_ROW_SELECTOR2)].toSorted(
+    return groups === null ? [...list.querySelectorAll(PULL_REQUEST_ROW_SELECTOR3)].toSorted(
       (first, second) => rowIndex(first) - rowIndex(second)
     ) : groups.flatMap((group2) => {
       let groupRow = groupRowFor(list, group2.key);
@@ -18717,10 +18918,10 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
     });
   }
   function showWorkItemGroups(list, basePath2, groups) {
-    let shownGroupRows = [...list.querySelectorAll(`:scope > .${GROUP_ROW_CLASS}`)];
+    let shownGroupRows = [...list.querySelectorAll(`:scope > .${GROUP_ROW_CLASS2}`)];
     if (groups === null && shownGroupRows.length === 0)
       return;
-    let managed = /* @__PURE__ */ new Set([...shownGroupRows, ...list.querySelectorAll(PULL_REQUEST_ROW_SELECTOR2)]), shown = [...list.children].filter((child) => managed.has(child)), ordered = orderedNodes(list, basePath2, groups), kept = new Set(ordered);
+    let managed = /* @__PURE__ */ new Set([...shownGroupRows, ...list.querySelectorAll(PULL_REQUEST_ROW_SELECTOR3)]), shown = [...list.children].filter((child) => managed.has(child)), ordered = orderedNodes(list, basePath2, groups), kept = new Set(ordered);
     for (let groupRow of shownGroupRows.filter((row) => !kept.has(row)))
       groupRow.remove();
     placeInOrder(
@@ -18853,65 +19054,8 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
     return id === void 0 ? null : ids.length > 1 ? { text: "Multiple work items", tooltip: ids.map((each) => `#${each}`).join(", ") } : { text: `#${id}`, tooltip: title };
   }
 
-  // azure-devops/src/core/list-switch.css
-  var list_switch_default = `/* A switch on the pull request lists. switch.css styles the switch; list-switch.ts places it. */
-.bolt-tabbar > .fix-ado-switch {
-  margin: 0 8px;
-}
-
-/* The inbox has no tab bar, so its switches get a bar of their own above the lists. */
-.fix-ado-list-switch-bar {
-  display: flex;
-  justify-content: flex-end;
-}
-`;
-
-  // azure-devops/src/core/list-switch.ts
-  var BAR_CLASS2 = "fix-ado-list-switch-bar", TABBAR_SELECTOR4 = ".bolt-tabbar:has(> .bolt-tabbar-tabs)", PAGE_CONTENT_SELECTOR = ".page-content", onToggleBySwitch = /* @__PURE__ */ new WeakMap();
-  function createListSwitch(document2, { className, label }) {
-    let toggle = createSwitch(document2, label);
-    return toggle.classList.add(className), toggle.addEventListener("click", () => {
-      onToggleBySwitch.get(toggle)?.();
-    }), toggle;
-  }
-  function placeInTabbar(document2, toggle) {
-    let tabbar = document2.querySelector(TABBAR_SELECTOR4);
-    if (tabbar === null)
-      return !1;
-    if (toggle.parentElement === tabbar)
-      return !0;
-    let buttons = tabbar.querySelector(":scope > .bolt-header-commandbar");
-    return buttons === null ? tabbar.append(toggle) : buttons.before(toggle), !0;
-  }
-  function barAboveLists(content) {
-    let bar = content.querySelector(`:scope > .${BAR_CLASS2}`) ?? Object.assign(content.ownerDocument.createElement("div"), { className: BAR_CLASS2 });
-    return content.firstElementChild !== bar && content.prepend(bar), bar;
-  }
-  function placeAboveLists(document2, toggle) {
-    let content = document2.querySelector(PAGE_CONTENT_SELECTOR);
-    if (content === null) {
-      toggle.remove();
-      return;
-    }
-    let bar = barAboveLists(content);
-    toggle.parentElement !== bar && bar.append(toggle);
-  }
-  function removeListSwitch(document2, { className }) {
-    document2.querySelector(`.${className}`)?.remove();
-    let bar = document2.querySelector(`.${BAR_CLASS2}`);
-    bar !== null && bar.childElementCount === 0 && bar.remove();
-  }
-  function showListSwitch(document2, listSwitch, state) {
-    if (state === null) {
-      removeListSwitch(document2, listSwitch);
-      return;
-    }
-    let toggle = document2.querySelector(`.${listSwitch.className}`) ?? createListSwitch(document2, listSwitch);
-    placeInTabbar(document2, toggle) || placeAboveLists(document2, toggle), onToggleBySwitch.set(toggle, state.onToggle), showSwitchOn(toggle, state.isOn);
-  }
-
   // azure-devops/src/features/linked-work-item/style.css
-  var style_default19 = `/* The linked work item at the end of the line under a pull request's title. pr-list.ts adds it. */
+  var style_default20 = `/* The linked work item at the end of the line under a pull request's title. pr-list.ts adds it. */
 .fix-ado-linked-work-item::before {
   content: "·";
   margin-inline: 0.5em;
@@ -18997,7 +19141,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
 `;
 
   // azure-devops/src/features/linked-work-item/index.ts
-  var IS_GROUPED_KEY = "linked-work-item-grouped", LIST_SELECTOR = "table.repos-pr-list > tbody", GROUP_SWITCH = { className: "fix-ado-group-toggle", label: "Group by work item" };
+  var IS_GROUPED_KEY = "linked-work-item-grouped", LIST_SELECTOR2 = "table.repos-pr-list > tbody", GROUP_SWITCH = { className: "fix-ado-group-toggle", label: "Group by work item", rank: 2 };
   function groupsOf2(rows, fetcher) {
     let linkedRows = [];
     for (let { row, pullRequest } of rows) {
@@ -19036,7 +19180,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
       }), isGrouped = GM_getValue(IS_GROUPED_KEY, !1), isList = !1;
       function showAll() {
         let colored = [];
-        for (let list of document2.querySelectorAll(LIST_SELECTOR)) {
+        for (let list of document2.querySelectorAll(LIST_SELECTOR2)) {
           let rows = findRows(list), groups = isList && isGrouped ? groupsOf2(rows, fetcher) : null;
           showWorkItemGroups(list, basePath2, groups), showGroupsLoading(list, isList && isGrouped && groups === null && rows.length > 0), showLinkedWorkItemLabels(rows, fetcher, groups !== null), colored.push({
             isGrouped: groups !== null,
@@ -19059,7 +19203,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
         }
       };
     },
-    styles: [switch_default, list_switch_default, style_default19]
+    styles: [switch_default, list_switch_default, style_default20]
   };
 
   // azure-devops/src/core/elapsed-time.ts
@@ -19144,7 +19288,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
   }
 
   // azure-devops/src/features/published-since/style.css
-  var style_default20 = `/* The publish time under the update time in pull request lists. pr-list.ts adds the line. */
+  var style_default21 = `/* The publish time under the update time in pull request lists. pr-list.ts adds the line. */
 .bolt-table-cell-content:has(> .fix-ado-published-since) {
   flex-direction: column;
   align-items: flex-start;
@@ -19193,7 +19337,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
         }
       };
     },
-    styles: [style_default20]
+    styles: [style_default21]
   };
 
   // azure-devops/src/features/required-reviewers/reviewer-fetcher.ts
@@ -19262,7 +19406,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
   }
 
   // azure-devops/src/features/required-reviewers/style.css
-  var style_default21 = `/* Required reviewers in the pull request list. pr-list.ts sets the data attributes. */
+  var style_default22 = `/* Required reviewers in the pull request list. pr-list.ts sets the data attributes. */
 
 /* A glow that spills outside the circle, so the circle keeps its full size. */
 .pr-reviewer[data-fix-ado-required] .bolt-coin {
@@ -19309,7 +19453,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
         }
       };
     },
-    styles: [style_default21]
+    styles: [style_default22]
   };
 
   // azure-devops/src/features/table-rows/creation-dates.ts
@@ -19445,7 +19589,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
   }
 
   // azure-devops/src/features/table-rows/table-rows.ts
-  var TABLE_ATTRIBUTE = "data-fix-ado-table", HEAD_CLASS = "fix-ado-table-head", CREATED_BY_ME_ATTRIBUTE = "data-fix-ado-created-by-me", CREATED_BY_ME_TITLE = "Created by me", CARD_SELECTOR4 = ".repos-pr-section-card", CARD_TITLE_SELECTOR2 = ".repos-pr-section-header-title > .text-ellipsis", AUTHOR_CELL_SELECTOR = '[aria-colindex="1"]', ID_CLASS = "fix-ado-table-id", REPOSITORY_CLASS = "fix-ado-table-repository", HAS_REPOSITORY_ATTRIBUTE = "data-fix-ado-has-repository", TARGET_CLASS = "fix-ado-table-target", BRANCH_CLASS = "fix-ado-table-branch", WORK_ITEM_CLASS = "fix-ado-table-work-item", WORK_ITEM_LABEL_CLASS = "fix-ado-linked-work-item", LIST_SELECTOR2 = "table.repos-pr-list", ROW_SELECTOR6 = ':scope > tbody > a.bolt-table-row[href*="/pullrequest/"]', LINE_UNDER_TITLE_SELECTOR2 = ".bolt-table-two-line-cell-item:nth-child(2) .secondary-text", COLUMNS = [
+  var TABLE_ATTRIBUTE = "data-fix-ado-table", HEAD_CLASS = "fix-ado-table-head", CREATED_BY_ME_ATTRIBUTE = "data-fix-ado-created-by-me", CREATED_BY_ME_TITLE = "Created by me", CARD_SELECTOR5 = ".repos-pr-section-card", CARD_TITLE_SELECTOR2 = ".repos-pr-section-header-title > .text-ellipsis", AUTHOR_CELL_SELECTOR = '[aria-colindex="1"]', ID_CLASS = "fix-ado-table-id", REPOSITORY_CLASS = "fix-ado-table-repository", HAS_REPOSITORY_ATTRIBUTE = "data-fix-ado-has-repository", TARGET_CLASS = "fix-ado-table-target", BRANCH_CLASS = "fix-ado-table-branch", WORK_ITEM_CLASS = "fix-ado-table-work-item", WORK_ITEM_LABEL_CLASS = "fix-ado-linked-work-item", LIST_SELECTOR3 = "table.repos-pr-list", ROW_SELECTOR6 = ':scope > tbody > a.bolt-table-row[href*="/pullrequest/"]', LINE_UNDER_TITLE_SELECTOR2 = ".bolt-table-two-line-cell-item:nth-child(2) .secondary-text", COLUMNS = [
     ["pipeline", ""],
     ["title", "Pull request"],
     ["author", "Author"],
@@ -19468,7 +19612,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
     return row.append(...COLUMNS.map(([column, label]) => createHeadCell(document2, column, label))), head.append(row), head;
   }
   function isCreatedByMe(list) {
-    return list.closest(CARD_SELECTOR4)?.querySelector(CARD_TITLE_SELECTOR2)?.textContent?.trim() === CREATED_BY_ME_TITLE;
+    return list.closest(CARD_SELECTOR5)?.querySelector(CARD_TITLE_SELECTOR2)?.textContent?.trim() === CREATED_BY_ME_TITLE;
   }
   function markHasRepository(list, isTable) {
     let hasRepository = isTable && [...list.querySelectorAll(`:scope > tbody > a > .${REPOSITORY_CLASS}`)].some(
@@ -19551,7 +19695,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
   function showTableRows(document2, isTable, times) {
     let root = document2.documentElement;
     root.hasAttribute(TABLE_ATTRIBUTE) !== isTable && root.toggleAttribute(TABLE_ATTRIBUTE, isTable);
-    for (let list of document2.querySelectorAll(LIST_SELECTOR2))
+    for (let list of document2.querySelectorAll(LIST_SELECTOR3))
       showList(list, isTable, times);
   }
   function showList(list, isTable, times) {
@@ -19562,7 +19706,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
   }
 
   // azure-devops/src/features/table-rows/style.css
-  var style_default22 = `/* The pull request lists as a table, as design B of the inbox redesigns. table-rows.ts marks
+  var style_default23 = `/* The pull request lists as a table, as design B of the inbox redesigns. table-rows.ts marks
    <html> on a list page while the Table switch is on, and adds the header and the cells Azure
    DevOps has no column for. Each row becomes a grid on the same columns, so the site's cells can
    take the design's order. Windows 98 mode styles the table in its own CSS, so it is left alone. */
@@ -20324,7 +20468,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
 `;
 
   // azure-devops/src/features/table-rows/index.ts
-  var IS_TABLE_KEY = "table-rows-on", TABLE_SWITCH = { className: "fix-ado-table-switch", label: "Table" }, tableRows = {
+  var IS_TABLE_KEY = "table-rows-on", TABLE_SWITCH = { className: "fix-ado-table-switch", label: "Table", rank: 3 }, tableRows = {
     change: { kind: "updated", version: "1.31.0" },
     description: "A column per field and one row per pull request. A Table switch on the lists flips it.",
     id: "table-rows",
@@ -20351,7 +20495,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
         }
       };
     },
-    styles: [switch_default, list_switch_default, style_default22]
+    styles: [switch_default, list_switch_default, style_default23]
   };
 
   // azure-devops/src/features/settings-sections/pull-request-lists.ts
@@ -20359,7 +20503,14 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
     description: "The lists of pull requests and the Assigned to me card.",
     groups: [
       {
-        features: [requiredReviewers, publishedSince, linkedWorkItem, assignedToMeStacked, tableRows]
+        features: [
+          requiredReviewers,
+          publishedSince,
+          linkedWorkItem,
+          assignedToMeStacked,
+          tableRows,
+          hideDrafts
+        ]
       }
     ],
     name: "Pull request lists"
@@ -20381,6 +20532,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
     "linked-work-item",
     "assigned-to-me-stacked",
     "table-rows",
+    "hide-drafts",
     "pipeline-tab",
     "run-page-tabs",
     "starred-reviewers",

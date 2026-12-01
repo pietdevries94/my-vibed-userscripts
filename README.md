@@ -8,7 +8,7 @@ Userscripts that fix small annoyances on websites I use, one script per website.
 
 ### Fix Azure DevOps
 
-[Install](https://raw.githubusercontent.com/pietdevries94/my-vibed-userscripts/main/dist/azure-devops.user.js) · version 1.32.1
+[Install](https://raw.githubusercontent.com/pietdevries94/my-vibed-userscripts/main/dist/azure-devops.user.js) · version 1.33.0
 
 Adds missing features to Azure DevOps. A settings panel in the top bar turns each one on or off and marks new ones.
 
@@ -30,6 +30,7 @@ Adds missing features to Azure DevOps. A settings panel in the top bar turns eac
 - The linked work item's id on each pull request, in a colour shared by the pull requests of one work item, with a switch that groups the lists by work item
 - The Assigned to me tabs under each other, as cards that fold on their own, so you scroll through them all
 - The lists as a table, with a column per field under a header, on by default with a Table switch
+- A Hide drafts switch, with a banner in each card that counts the hidden drafts and a button that shows them
 
 **Comments and activity**
 
