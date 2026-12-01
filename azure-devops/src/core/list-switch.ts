@@ -11,6 +11,8 @@ const PAGE_CONTENT_SELECTOR = ".page-content";
 interface ListSwitch {
   className: string;
   label: string;
+  /** Its place among the switches, from left to right: a lower rank sits further left. */
+  rank: number;
 }
 
 interface ListSwitchState {
@@ -23,13 +25,38 @@ interface ListSwitchState {
 /** The latest onToggle per switch, so a click always calls the one from the last sync. */
 const onToggleBySwitch = new WeakMap<HTMLButtonElement, () => void>();
 
-function createListSwitch(document: Document, { className, label }: ListSwitch): HTMLButtonElement {
+const rankOf = (toggle: HTMLElement): number => Number(toggle.dataset.fixAdoListSwitchRank);
+
+function createListSwitch(
+  document: Document,
+  { className, label, rank }: ListSwitch,
+): HTMLButtonElement {
   const toggle = createSwitch(document, label);
   toggle.classList.add(className);
+  toggle.dataset.fixAdoListSwitchRank = String(rank);
   toggle.addEventListener("click", () => {
     onToggleBySwitch.get(toggle)?.();
   });
   return toggle;
+}
+
+/**
+ * Puts the switch in the container, before the first switch with a higher rank, else before
+ * `end`. A switch already in the container stays, so a sync moves nothing.
+ */
+function placeByRank(container: Element, toggle: HTMLButtonElement, end: Element | null): void {
+  if (toggle.parentElement === container) {
+    return;
+  }
+  const higher = [
+    ...container.querySelectorAll<HTMLElement>(":scope > [data-fix-ado-list-switch-rank]"),
+  ].find((shown) => rankOf(shown) > rankOf(toggle));
+  const next = higher ?? end;
+  if (next === null) {
+    container.append(toggle);
+  } else {
+    next.before(toggle);
+  }
 }
 
 /** In a repository list's tab bar, before its buttons. False without a tab bar. */
@@ -38,15 +65,7 @@ function placeInTabbar(document: Document, toggle: HTMLButtonElement): boolean {
   if (tabbar === null) {
     return false;
   }
-  if (toggle.parentElement === tabbar) {
-    return true;
-  }
-  const buttons = tabbar.querySelector(":scope > .bolt-header-commandbar");
-  if (buttons === null) {
-    tabbar.append(toggle);
-  } else {
-    buttons.before(toggle);
-  }
+  placeByRank(tabbar, toggle, tabbar.querySelector(":scope > .bolt-header-commandbar"));
   return true;
 }
 
@@ -68,10 +87,7 @@ function placeAboveLists(document: Document, toggle: HTMLButtonElement): void {
     toggle.remove();
     return;
   }
-  const bar = barAboveLists(content);
-  if (toggle.parentElement !== bar) {
-    bar.append(toggle);
-  }
+  placeByRank(barAboveLists(content), toggle, null);
 }
 
 /** Shows the chip after the label, or removes it. Only touches the DOM on a change. */

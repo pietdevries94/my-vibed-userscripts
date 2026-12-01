@@ -10,7 +10,7 @@ import switchStyle from "../../core/switch.css";
 
 /** The switch on the lists. On until the owner turns it off. */
 const IS_TABLE_KEY = "table-rows-on";
-const TABLE_SWITCH = { className: "fix-ado-table-switch", label: "Table" };
+const TABLE_SWITCH = { className: "fix-ado-table-switch", label: "Table", rank: 3 };
 
 const tableRows: Feature = {
   change: { kind: "updated", version: "1.31.0" },

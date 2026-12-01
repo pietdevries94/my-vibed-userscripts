@@ -8,7 +8,11 @@ import switchStyle from "../../core/switch.css";
 
 /** The switch on the lists. Off until the owner turns it on. */
 const IS_HIDDEN_KEY = "hide-drafts-on";
-const HIDE_DRAFTS_SWITCH = { className: "fix-ado-hide-drafts-switch", label: "Hide drafts" };
+const HIDE_DRAFTS_SWITCH = {
+  className: "fix-ado-hide-drafts-switch",
+  label: "Hide drafts",
+  rank: 1,
+};
 
 const hideDrafts: Feature = {
   change: { kind: "new", version: "1.33.0" },

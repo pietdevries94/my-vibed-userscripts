@@ -20,7 +20,7 @@ import switchStyle from "../../core/switch.css";
 
 const IS_GROUPED_KEY = "linked-work-item-grouped";
 const LIST_SELECTOR = "table.repos-pr-list > tbody";
-const GROUP_SWITCH = { className: "fix-ado-group-toggle", label: "Group by work item" };
+const GROUP_SWITCH = { className: "fix-ado-group-toggle", label: "Group by work item", rank: 2 };
 
 /** A list's groups, or null while one of its pull requests has no fetched work items yet. */
 function groupsOf(

@@ -14,8 +14,8 @@ const INBOX = `<!doctype html><body>
   <div class="page-content page-content-top"><div class="repos-pr-section-card"></div></div>
 </body>`;
 
-const FRUIT_SWITCH = { className: "fix-ado-fruit-switch", label: "Show fruit" };
-const NUT_SWITCH = { className: "fix-ado-nut-switch", label: "Show nuts" };
+const FRUIT_SWITCH = { className: "fix-ado-fruit-switch", label: "Show fruit", rank: 1 };
+const NUT_SWITCH = { className: "fix-ado-nut-switch", label: "Show nuts", rank: 2 };
 
 const pageOf = (html: string): Document => new JSDOM(html).window.document;
 
@@ -121,3 +121,16 @@ test("a chip after the label shows its text, and goes once it is null", () => {
   showListSwitch(document, FRUIT_SWITCH, { chip: null, isOn: false, onToggle: ignoreToggle });
   assert.equal(switchOf(document)?.textContent, "Show fruit");
 });
+
+for (const [name, html] of [
+  ["repository list", REPOSITORY_LIST],
+  ["inbox", INBOX],
+]) {
+  test(`${name}: switches sit in the order of their rank, whatever order they show in`, () => {
+    const document = pageOf(html);
+    showListSwitch(document, NUT_SWITCH, off);
+    showListSwitch(document, FRUIT_SWITCH, off);
+    const nut = switchOf(document, NUT_SWITCH.className);
+    assert.equal(switchOf(document)?.nextElementSibling, nut);
+  });
+}

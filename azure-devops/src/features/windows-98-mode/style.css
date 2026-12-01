@@ -2945,8 +2945,18 @@ html[data-fix-ado-win98]:is(
     [data-fix-ado-win98="pull-request-inbox"]
   )
   body {
-  .bolt-tabbar > .fix-ado-table-switch {
+  .bolt-tabbar > :is(.fix-ado-table-switch, .fix-ado-hide-drafts-switch) {
     align-self: center;
+  }
+
+  /* Hide drafts' count: a tooltip-yellow chip, as the warning and error counts. */
+  .fix-ado-list-switch-chip {
+    border: 1px solid var(--win98-dark);
+    border-radius: 0;
+    padding: 0 4px;
+    background: var(--win98-tooltip);
+    color: var(--win98-text);
+    font: 700 11px/13px var(--win98-font);
   }
 
   /* The card list: a list with coloured rows gives every row a column for the swatch, so the
