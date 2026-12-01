@@ -16,7 +16,7 @@ const HIDE_DRAFTS_SWITCH = {
 const hideDrafts: Feature = {
   change: { kind: "new", version: "1.33.0" },
   description:
-    "A Hide drafts switch on the lists, with a banner in each card that counts the drafts it hides.",
+    "A Hide drafts switch on the lists, with a banner in each card that counts the hidden drafts and shows them again.",
   id: "hide-drafts",
   name: "Hide drafts",
   start({ document }) {
