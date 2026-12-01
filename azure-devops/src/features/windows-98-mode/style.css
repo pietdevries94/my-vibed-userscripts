@@ -2949,14 +2949,19 @@ html[data-fix-ado-win98]:is(
     align-self: center;
   }
 
-  /* Hide drafts' banner above a card's list: a tooltip-yellow strip. */
+  /* Hide drafts' banner above a card's list: a title bar's blue, with a push button. */
   .fix-ado-hidden-drafts-banner {
-    padding: 2px 6px;
+    gap: 8px;
+    padding: 2px 2px 2px 6px;
     border: 0;
-    border-bottom: 1px solid var(--win98-shadow);
-    background: var(--win98-tooltip);
-    color: var(--win98-text);
-    font: 11px/14px var(--win98-font);
+    background: var(--win98-title);
+    color: var(--win98-title-text);
+    font: 700 11px/14px var(--win98-font);
+
+    & > .bolt-button {
+      padding: 0 6px;
+      font-size: 11px;
+    }
   }
 
   /* The card list: a list with coloured rows gives every row a column for the swatch, so the

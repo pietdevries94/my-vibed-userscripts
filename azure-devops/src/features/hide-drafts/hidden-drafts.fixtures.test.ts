@@ -7,6 +7,8 @@ import { test } from "node:test";
 
 const fixtures = scriptFixtures(import.meta.dirname);
 
+const ignoreClick = (): void => undefined;
+
 function capturedPage(page: string): Document {
   const { document } = new JSDOM("<!doctype html><body></body>").window;
   const root = buildFixtureDom(document, fixtures.read(`${page}.html`));
@@ -24,11 +26,11 @@ const hiddenIds = (document: Document): string[] =>
 
 test("hides the draft in the captured repository list", { skip: fixtures.skip }, () => {
   const document = capturedPage("pr-list");
-  showDraftsHidden(document, true);
+  showDraftsHidden(document, true, ignoreClick);
   const hidden = hiddenIds(document);
   assert.ok(hidden.includes("1001"));
   assert.ok(!hidden.includes("1002"));
-  const banners = [...document.querySelectorAll(".fix-ado-hidden-drafts-banner")];
+  const banners = [...document.querySelectorAll(".fix-ado-hidden-drafts-count")];
   assert.ok(banners.length > 0);
   assert.ok(banners.every((banner) => /^\d+ drafts? hidden$/u.test(banner.textContent)));
 });

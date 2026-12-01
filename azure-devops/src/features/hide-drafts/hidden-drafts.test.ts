@@ -5,6 +5,8 @@ import { test } from "node:test";
 
 type Child = (document: Document) => Element;
 
+const ignoreClick = (): void => undefined;
+
 /** A pull request row. The HTML parser would move an `<a>` out of a `<tbody>`, so it is built. */
 const row =
   (id: number, isDraft: boolean): Child =>
@@ -49,22 +51,22 @@ const hiddenGroupKeys = (document: Document): string[] =>
 
 test("hides the draft rows and keeps the others", () => {
   const document = listOf(row(1, true), row(2, false), row(3, true));
-  showDraftsHidden(document, true);
+  showDraftsHidden(document, true, ignoreClick);
   assert.deepEqual(hiddenRowIds(document), ["1", "3"]);
 });
 
 test("shows the draft rows again when the switch is off", () => {
   const document = listOf(row(1, true), row(2, false));
-  showDraftsHidden(document, true);
-  showDraftsHidden(document, false);
+  showDraftsHidden(document, true, ignoreClick);
+  showDraftsHidden(document, false, ignoreClick);
   assert.deepEqual(hiddenRowIds(document), []);
 });
 
 test("shows a row again once it is no longer a draft", () => {
   const document = listOf(row(1, true));
-  showDraftsHidden(document, true);
+  showDraftsHidden(document, true, ignoreClick);
   document.querySelector(".repos-pr-list-draft-pill")?.remove();
-  showDraftsHidden(document, true);
+  showDraftsHidden(document, true, ignoreClick);
   assert.deepEqual(hiddenRowIds(document), []);
 });
 
@@ -77,9 +79,9 @@ test("hides a work item group whose pull requests are all drafts", () => {
     row(3, true),
     row(4, false),
   );
-  showDraftsHidden(document, true);
+  showDraftsHidden(document, true, ignoreClick);
   assert.deepEqual(hiddenGroupKeys(document), ["a"]);
-  showDraftsHidden(document, false);
+  showDraftsHidden(document, false, ignoreClick);
   assert.deepEqual(hiddenGroupKeys(document), []);
 });
 
@@ -100,7 +102,7 @@ function cardsOf(...lists: Child[][]): Document {
 
 const bannerTexts = (document: Document): (string | null)[] =>
   [...document.querySelectorAll(".repos-pr-section-card")].map(
-    (card) => card.querySelector(".fix-ado-hidden-drafts-banner")?.textContent ?? null,
+    (card) => card.querySelector(".fix-ado-hidden-drafts-count")?.textContent ?? null,
   );
 
 test("each card that hides drafts says how many, above its list", () => {
@@ -109,7 +111,7 @@ test("each card that hides drafts says how many, above its list", () => {
     [row(4, false)],
     [row(5, true)],
   );
-  showDraftsHidden(document, true);
+  showDraftsHidden(document, true, ignoreClick);
   assert.deepEqual(bannerTexts(document), ["2 drafts hidden", null, "1 draft hidden"]);
   const banner = document.querySelector(".fix-ado-hidden-drafts-banner");
   assert.equal(banner?.nextElementSibling?.className, "bolt-table-container");
@@ -117,8 +119,8 @@ test("each card that hides drafts says how many, above its list", () => {
 
 test("the banners go once the switch is off", () => {
   const document = cardsOf([row(1, true)]);
-  showDraftsHidden(document, true);
-  showDraftsHidden(document, false);
+  showDraftsHidden(document, true, ignoreClick);
+  showDraftsHidden(document, false, ignoreClick);
   assert.deepEqual(bannerTexts(document), [null]);
 });
 
@@ -127,9 +129,22 @@ const ignoreChanges = (): void => undefined;
 test("a sync that changes nothing leaves the page alone", () => {
   const { window } = new JSDOM(`<!doctype html><body>${CARD}</body>`);
   window.document.querySelector("tbody")?.append(row(1, true)(window.document));
-  showDraftsHidden(window.document, true);
+  showDraftsHidden(window.document, true, ignoreClick);
   const observer = new window.MutationObserver(ignoreChanges);
   observer.observe(window.document.body, { attributes: true, childList: true, subtree: true });
-  showDraftsHidden(window.document, true);
+  showDraftsHidden(window.document, true, ignoreClick);
   assert.deepEqual(observer.takeRecords(), []);
+});
+
+test("the banner's Show drafts button calls back", () => {
+  const document = cardsOf([row(1, true)]);
+  let clicks = 0;
+  showDraftsHidden(document, true, () => {
+    clicks += 1;
+  });
+  const button = document.querySelector<HTMLButtonElement>(".fix-ado-hidden-drafts-banner button");
+  assert.equal(button?.textContent, "Show drafts");
+  assert.equal(button?.type, "button");
+  button?.click();
+  assert.equal(clicks, 1);
 });

@@ -24,7 +24,7 @@ const hideDrafts: Feature = {
     let isList = false;
 
     function show(): void {
-      showDraftsHidden(document, isList && isHidden);
+      showDraftsHidden(document, isList && isHidden, showDrafts);
       showListSwitch(
         document,
         HIDE_DRAFTS_SWITCH,
@@ -32,10 +32,19 @@ const hideDrafts: Feature = {
       );
     }
 
-    function toggle(): void {
-      isHidden = !isHidden;
+    function setHidden(isOn: boolean): void {
+      isHidden = isOn;
       GM_setValue(IS_HIDDEN_KEY, isHidden);
       show();
+    }
+
+    function toggle(): void {
+      setHidden(!isHidden);
+    }
+
+    /** The banner's button: the switch off, so every draft shows again. */
+    function showDrafts(): void {
+      setHidden(false);
     }
 
     return {

@@ -5,11 +5,28 @@
   display: none !important;
 }
 
-/* The banner above a card's list: how many drafts the card hides. */
+/* The banner above a card's list: how many drafts the card hides, and Show drafts. Blue, as
+   Azure DevOps's info messages. */
 .fix-ado-hidden-drafts-banner {
-  padding: 6px 20px;
-  border-bottom: 1px solid var(--palette-black-alpha-8, rgba(0, 0, 0, 0.08));
-  background: var(--palette-black-alpha-4, rgba(0, 0, 0, 0.04));
-  color: var(--text-secondary-color, rgba(0, 0, 0, 0.55));
+  --fix-ado-banner-blue: var(--communication-background, rgb(0, 120, 212));
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--fix-ado-banner-blue) 30%, transparent);
+  background: color-mix(in srgb, var(--fix-ado-banner-blue) 10%, transparent);
+  color: var(--text-primary-color, rgba(0, 0, 0, 0.9));
   font-size: 12px;
+
+  & > .bolt-button {
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+}
+
+@media (forced-colors: active) {
+  .fix-ado-hidden-drafts-banner {
+    border-bottom-color: CanvasText;
+  }
 }
