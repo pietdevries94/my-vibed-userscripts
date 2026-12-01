@@ -8,20 +8,3 @@
   display: flex;
   justify-content: flex-end;
 }
-
-/* A chip after the label, such as how many rows the switch hides. */
-.fix-ado-list-switch-chip {
-  padding: 0 8px;
-  border-radius: 10px;
-  background: var(--communication-background, rgb(0, 120, 212));
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
-}
-
-@media (forced-colors: active) {
-  .fix-ado-list-switch-chip {
-    border: 1px solid CanvasText;
-  }
-}

@@ -4,3 +4,12 @@
 [data-fix-ado-only-drafts] {
   display: none !important;
 }
+
+/* The banner above a card's list: how many drafts the card hides. */
+.fix-ado-hidden-drafts-banner {
+  padding: 6px 20px;
+  border-bottom: 1px solid var(--palette-black-alpha-8, rgba(0, 0, 0, 0.08));
+  background: var(--palette-black-alpha-4, rgba(0, 0, 0, 0.04));
+  color: var(--text-secondary-color, rgba(0, 0, 0, 0.55));
+  font-size: 12px;
+}

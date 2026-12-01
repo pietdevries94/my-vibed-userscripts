@@ -2949,14 +2949,14 @@ html[data-fix-ado-win98]:is(
     align-self: center;
   }
 
-  /* Hide drafts' count: a tooltip-yellow chip, as the warning and error counts. */
-  .fix-ado-list-switch-chip {
-    border: 1px solid var(--win98-dark);
-    border-radius: 0;
-    padding: 0 4px;
+  /* Hide drafts' banner above a card's list: a tooltip-yellow strip. */
+  .fix-ado-hidden-drafts-banner {
+    padding: 2px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--win98-shadow);
     background: var(--win98-tooltip);
     color: var(--win98-text);
-    font: 700 11px/13px var(--win98-font);
+    font: 11px/14px var(--win98-font);
   }
 
   /* The card list: a list with coloured rows gives every row a column for the swatch, so the

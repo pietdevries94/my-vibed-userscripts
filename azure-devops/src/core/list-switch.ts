@@ -3,7 +3,6 @@
 import { createSwitch, showSwitchOn } from "./switch.ts";
 
 const BAR_CLASS = "fix-ado-list-switch-bar";
-const CHIP_CLASS = "fix-ado-list-switch-chip";
 const TABBAR_SELECTOR = ".bolt-tabbar:has(> .bolt-tabbar-tabs)";
 const PAGE_CONTENT_SELECTOR = ".page-content";
 
@@ -18,8 +17,6 @@ interface ListSwitch {
 interface ListSwitchState {
   isOn: boolean;
   onToggle: () => void;
-  /** A short text after the label, such as "3 hidden". Missing or null shows none. */
-  chip?: string | null;
 }
 
 /** The latest onToggle per switch, so a click always calls the one from the last sync. */
@@ -90,23 +87,6 @@ function placeAboveLists(document: Document, toggle: HTMLButtonElement): void {
   placeByRank(barAboveLists(content), toggle, null);
 }
 
-/** Shows the chip after the label, or removes it. Only touches the DOM on a change. */
-function showChip(toggle: HTMLButtonElement, text: string | null): void {
-  const shown = toggle.querySelector(`.${CHIP_CLASS}`);
-  if (text === null) {
-    shown?.remove();
-    return;
-  }
-  let chip = shown;
-  if (chip === null) {
-    chip = Object.assign(toggle.ownerDocument.createElement("span"), { className: CHIP_CLASS });
-    toggle.append(chip);
-  }
-  if (chip.textContent !== text) {
-    chip.textContent = text;
-  }
-}
-
 /** Removes the switch, and the bar above the lists once no switch is left in it. */
 function removeListSwitch(document: Document, { className }: ListSwitch): void {
   document.querySelector(`.${className}`)?.remove();
@@ -134,7 +114,6 @@ function showListSwitch(
   }
   onToggleBySwitch.set(toggle, state.onToggle);
   showSwitchOn(toggle, state.isOn);
-  showChip(toggle, state.chip ?? null);
 }
 
 export type { ListSwitch, ListSwitchState };

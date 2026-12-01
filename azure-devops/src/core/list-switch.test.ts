@@ -110,18 +110,6 @@ for (const [name, html] of [
   });
 }
 
-test("a chip after the label shows its text, and goes once it is null", () => {
-  const document = pageOf(REPOSITORY_LIST);
-  showListSwitch(document, FRUIT_SWITCH, { chip: "3 hidden", isOn: true, onToggle: ignoreToggle });
-  assert.equal(switchOf(document)?.textContent, "Show fruit3 hidden");
-  assert.equal(
-    switchOf(document)?.querySelector(".fix-ado-list-switch-chip")?.textContent,
-    "3 hidden",
-  );
-  showListSwitch(document, FRUIT_SWITCH, { chip: null, isOn: false, onToggle: ignoreToggle });
-  assert.equal(switchOf(document)?.textContent, "Show fruit");
-});
-
 for (const [name, html] of [
   ["repository list", REPOSITORY_LIST],
   ["inbox", INBOX],

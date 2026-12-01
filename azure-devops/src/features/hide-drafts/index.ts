@@ -1,5 +1,4 @@
 import type { Feature } from "../../core/feature.ts";
-import { hiddenCountChip } from "./hidden-count.ts";
 import listSwitchStyle from "../../core/list-switch.css";
 import { showDraftsHidden } from "./hidden-drafts.ts";
 import { showListSwitch } from "../../core/list-switch.ts";
@@ -16,7 +15,8 @@ const HIDE_DRAFTS_SWITCH = {
 
 const hideDrafts: Feature = {
   change: { kind: "new", version: "1.33.0" },
-  description: "A Hide drafts switch on the lists, with a chip that counts the drafts it hides.",
+  description:
+    "A Hide drafts switch on the lists, with a banner in each card that counts the drafts it hides.",
   id: "hide-drafts",
   name: "Hide drafts",
   start({ document }) {
@@ -24,13 +24,11 @@ const hideDrafts: Feature = {
     let isList = false;
 
     function show(): void {
-      const hiddenCount = showDraftsHidden(document, isList && isHidden);
+      showDraftsHidden(document, isList && isHidden);
       showListSwitch(
         document,
         HIDE_DRAFTS_SWITCH,
-        isList
-          ? { chip: hiddenCountChip(isHidden, hiddenCount), isOn: isHidden, onToggle: toggle }
-          : null,
+        isList ? { isOn: isHidden, onToggle: toggle } : null,
       );
     }
 

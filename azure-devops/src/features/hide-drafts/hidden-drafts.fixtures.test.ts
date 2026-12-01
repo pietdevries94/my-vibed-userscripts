@@ -28,4 +28,7 @@ test("hides the draft in the captured repository list", { skip: fixtures.skip },
   const hidden = hiddenIds(document);
   assert.ok(hidden.includes("1001"));
   assert.ok(!hidden.includes("1002"));
+  const banners = [...document.querySelectorAll(".fix-ado-hidden-drafts-banner")];
+  assert.ok(banners.length > 0);
+  assert.ok(banners.every((banner) => /^\d+ drafts? hidden$/u.test(banner.textContent)));
 });
