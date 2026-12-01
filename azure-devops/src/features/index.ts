@@ -31,6 +31,7 @@ const START_ORDER = [
   "linked-work-item",
   "assigned-to-me-stacked",
   "table-rows",
+  "hide-drafts",
   "pipeline-tab",
   "run-page-tabs",
   "starred-reviewers",

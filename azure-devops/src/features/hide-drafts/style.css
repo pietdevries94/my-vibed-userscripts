@@ -1,0 +1,6 @@
+/* Hidden drafts, and work item groups that only hold hidden drafts. hidden-drafts.ts marks them.
+   !important beats the display the Table switch gives its rows. */
+[data-fix-ado-hidden-draft],
+[data-fix-ado-only-drafts] {
+  display: none !important;
+}
