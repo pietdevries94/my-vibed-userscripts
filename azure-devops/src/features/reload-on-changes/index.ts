@@ -3,6 +3,7 @@ import type { Page } from "../../core/page.ts";
 import type { WatchedPage } from "./page-refresher.ts";
 import { createPageRefresher } from "./page-refresher.ts";
 import { findPullRequestRows } from "../../pull-requests/pr-list.ts";
+import { logRequestsAfterRefresh } from "./refresh-log.ts";
 import { watchPullRequestInbox } from "./pr-inbox-watch.ts";
 import { watchPullRequestList } from "./pr-list-watch.ts";
 
@@ -31,7 +32,13 @@ const reloadOnChanges: Feature = {
       currentPage: watchedPage,
       isTabActive: () => isTabActive,
       now,
-      refresh: refreshWhenIdle,
+      refresh() {
+        const isRefreshed = refreshWhenIdle();
+        if (isRefreshed) {
+          logRequestsAfterRefresh(performance.now());
+        }
+        return isRefreshed;
+      },
     });
     return {
       sync(tick) {

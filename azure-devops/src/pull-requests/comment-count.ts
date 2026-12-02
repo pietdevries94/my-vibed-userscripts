@@ -14,7 +14,10 @@ function countComments(threads: PullRequestThread[]): CommentCount {
   const commentThreads = threads.filter(
     ({ comments, isDeleted }) =>
       isDeleted !== true &&
-      (comments ?? []).some(({ commentType }) => commentType === TEXT_COMMENT_TYPE),
+      (comments ?? []).some(
+        ({ commentType, isDeleted: isCommentDeleted }) =>
+          commentType === TEXT_COMMENT_TYPE && isCommentDeleted !== true,
+      ),
   );
   const active = commentThreads.filter(({ status }) => ACTIVE_STATUSES.has(status ?? "")).length;
   return { active, total: commentThreads.length };

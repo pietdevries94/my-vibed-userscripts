@@ -1,4 +1,5 @@
 import { AdoRequestError } from "../../core/ado-client.ts";
+import { log } from "../../../../shared/runtime/script-log.ts";
 
 const PAGE_CHECK_INTERVAL_MS = 30_000;
 const FAILED_PAGE_CHECK_RETRY_MS = 60_000;
@@ -70,11 +71,13 @@ function compareWithShown(
   { page, hasShownSnapshot }: CheckedPage,
   snapshot: unknown,
 ): void {
-  const isShown =
-    !hasShownSnapshot ||
-    !page.hasChanged(state.shownSnapshots.get(page.key), snapshot) ||
-    state.options.refresh();
-  if (isShown) {
+  const hasChanged =
+    hasShownSnapshot && page.hasChanged(state.shownSnapshots.get(page.key), snapshot);
+  const isRefreshed = hasChanged && state.options.refresh();
+  // The kind of page only, such as "pull-request-inbox": a list's key names its repository.
+  const [pageKind] = page.key.split(":");
+  log("refresh check", { hasChanged, isFirst: !hasShownSnapshot, isRefreshed, pageKind });
+  if (!hasChanged || isRefreshed) {
     state.shownSnapshots.set(page.key, snapshot);
   }
 }

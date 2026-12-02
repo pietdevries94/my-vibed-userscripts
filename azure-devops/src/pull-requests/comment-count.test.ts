@@ -16,3 +16,12 @@ test("counts the threads with a comment, and the active ones among them", () => 
 
   assert.deepEqual(count, { active: 2, total: 3 });
 });
+
+test("a thread whose comments were all deleted does not count", () => {
+  const count = countComments([
+    { comments: [{ ...text, isDeleted: true }], id: 1, status: "active" },
+    { comments: [{ ...text, isDeleted: true }, text], id: 2, status: "active" },
+  ]);
+
+  assert.deepEqual(count, { active: 1, total: 1 });
+});
