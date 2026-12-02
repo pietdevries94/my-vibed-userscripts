@@ -20,6 +20,16 @@ const RUN_PAGES = {
   summary: "pipeline-summary",
 } as const;
 
+/**
+ * Page script that points captured links at the fake organisation: the capture keeps the
+ * organisation as its first stand-in, such as "/text-1/_pulls", and the fake site runs at
+ * "/fake-org". The refresh clicks Azure DevOps's own link to the page, found by its path.
+ */
+const FAKE_ORG_LINKS_SCRIPT = `
+  for (const link of document.querySelectorAll('a[href^="/text-"]')) {
+    link.setAttribute("href", link.getAttribute("href").replace(/^\\/text-\\d+\\//u, "/fake-org/"));
+  }`;
+
 /** The pages found by path alone, each with the test of its path. */
 const PAGE_PATHS: [Page, (pathname: string) => boolean][] = [
   ["pr-detail", (pathname) => /\/_git\/[^/]+\/pullrequest\/\d+$/u.test(pathname)],
@@ -71,6 +81,7 @@ function pageResponse(page: Page): FakeResponse {
     fixturePage({
       fixtureUrl: `/fake-site/${page}.html`,
       script: `${starredReviewersScript()}
+${FAKE_ORG_LINKS_SCRIPT}
 ${page === "pr-create" ? CREATE_PAGE_SCRIPT : draftPillScript(page)}`,
       style,
       title: `Fake Azure DevOps: ${page}`,

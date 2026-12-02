@@ -10,7 +10,7 @@ import { watchPullRequestList } from "./pr-list-watch.ts";
 const reloadOnChanges: Feature = {
   change: { kind: "updated", version: "1.33.3" },
   description:
-    "The pull request inbox and lists show changes on the server without a page reload. Waits while you type.",
+    "The pull request inbox and lists load again when something changes on the server, comments included, through Azure DevOps's own link to the page. Waits while you type.",
   // The id predates the in-place refresh. It stays: it keeps the owner's on/off choice.
   id: "reload-on-changes",
   name: "Refresh pull request lists when they change",
@@ -33,11 +33,11 @@ const reloadOnChanges: Feature = {
       isTabActive: () => isTabActive,
       now,
       refresh() {
-        const isRefreshed = refreshWhenIdle();
-        if (isRefreshed) {
-          logRequestsAfterRefresh(performance.now());
+        const method = refreshWhenIdle();
+        if (method !== null) {
+          logRequestsAfterRefresh(method, performance.now());
         }
-        return isRefreshed;
+        return method !== null;
       },
     });
     return {

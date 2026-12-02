@@ -37,37 +37,54 @@ test("focus on a checkbox or a button that is an input lets the page reload", ()
 
 function windowWith(body: string): Window & typeof globalThis {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSDOM's window stands in for the browser's
-  return new JSDOM(`<!doctype html><body>${body}</body>`, { url: "https://example.test/pulls" })
-    .window as unknown as Window & typeof globalThis;
+  return new JSDOM(`<!doctype html><body>${body}</body>`, {
+    url: "https://example.test/org/project/_git/repo/pullrequests",
+  }).window as unknown as Window & typeof globalThis;
 }
 
-function popstateCount(window: Window): () => number {
-  let count = 0;
-  window.addEventListener("popstate", () => {
-    count += 1;
+const HUB_LINK =
+  '<a id="hub" class="navigation-link" href="/org/project/_git/repo/pullrequests">Pull requests</a>';
+const SELECTED_TAB =
+  '<a id="tab" class="bolt-tab selected" href="/org/project/_git/repo/pullrequests">Mine</a>';
+const OTHER_TAB = '<a class="bolt-tab" href="/org/project/_git/other/pullrequests">Other</a>';
+
+/** The ids of the links clicked, without following them. */
+function clickedLinks(window: Window & typeof globalThis): string[] {
+  const clicked: string[] = [];
+  window.document.addEventListener("click", (event) => {
+    if (event.target instanceof window.HTMLElement) {
+      clicked.push(event.target.id);
+    }
+    event.preventDefault();
   });
-  return () => count;
+  return clicked;
 }
 
-test("a refresh tells the app to show the address again, without a reload", () => {
-  const window = windowWith("");
-  const popstates = popstateCount(window);
-  assert.equal(refreshWhenIdle(window), true);
-  assert.equal(popstates(), 1);
-  assert.equal(window.location.href, "https://example.test/pulls");
+test("a refresh clicks Azure DevOps's own side panel link to the page", () => {
+  const window = windowWith(`${OTHER_TAB}${SELECTED_TAB}${HUB_LINK}`);
+  const clicked = clickedLinks(window);
+  assert.equal(refreshWhenIdle(window), "side-panel-link");
+  assert.deepEqual(clicked, ["hub"]);
+});
+
+test("without a side panel link, a refresh clicks the page's selected tab", () => {
+  const window = windowWith(`${OTHER_TAB}${SELECTED_TAB}`);
+  const clicked = clickedLinks(window);
+  assert.equal(refreshWhenIdle(window), "selected-tab");
+  assert.deepEqual(clicked, ["tab"]);
 });
 
 test("a refresh waits while the owner has a dialog open", () => {
-  const window = windowWith("<dialog open></dialog>");
-  const popstates = popstateCount(window);
-  assert.equal(refreshWhenIdle(window), false);
-  assert.equal(popstates(), 0);
+  const window = windowWith(`<dialog open></dialog>${HUB_LINK}`);
+  const clicked = clickedLinks(window);
+  assert.equal(refreshWhenIdle(window), null);
+  assert.deepEqual(clicked, []);
 });
 
 test("a refresh moments after the last one waits", () => {
-  const window = windowWith("");
-  const popstates = popstateCount(window);
+  const window = windowWith(HUB_LINK);
+  const clicked = clickedLinks(window);
   refreshWhenIdle(window);
-  assert.equal(refreshWhenIdle(window), false);
-  assert.equal(popstates(), 1);
+  assert.equal(refreshWhenIdle(window), null);
+  assert.deepEqual(clicked, ["hub"]);
 });

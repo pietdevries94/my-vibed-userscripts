@@ -1,5 +1,6 @@
 import type { AdoClient } from "./ado-client.ts";
 import type { Page } from "./page.ts";
+import type { RefreshMethod } from "./reload-when-idle.ts";
 
 /** What a feature gets when it starts. */
 interface FeatureContext {
@@ -12,8 +13,8 @@ interface FeatureContext {
   now: () => number;
   /** Reloads, unless the owner types or has a dialog open, or the page reloaded moments ago. */
   reloadWhenIdle: () => void;
-  /** Has Azure DevOps show the page with fresh data, without a reload. Waits as `reloadWhenIdle` does; false then. */
-  refreshWhenIdle: () => boolean;
+  /** Has Azure DevOps load the page again, through its own link to it. Waits as `reloadWhenIdle` does; null then. */
+  refreshWhenIdle: () => RefreshMethod | null;
 }
 
 /** Why the runner syncs the features. */

@@ -39,18 +39,46 @@ function reloadWhenIdle(window: Window & typeof globalThis): void {
   }
 }
 
-/**
- * Has Azure DevOps show the page again with fresh data, without a reload, so nothing flashes:
- * its router handles a popstate event as a navigation to the address bar. Waits as
- * `reloadWhenIdle` does. False when it waits.
- */
-function refreshWhenIdle(window: Window & typeof globalThis): boolean {
-  if (isOwnerBusy(window.document) || !claimPageUpdate(window.sessionStorage)) {
-    return false;
+/** How a refresh had Azure DevOps load the page again. */
+type RefreshMethod = "side-panel-link" | "selected-tab" | "page-reload";
+
+/** Side panel hub links, then the page's selected tab: Azure DevOps's own links to a page. */
+const OWN_LINK_SELECTORS: [RefreshMethod, string][] = [
+  ["side-panel-link", "a.navigation-link[href]"],
+  ["selected-tab", "a.bolt-tab.selected[href]"],
+];
+
+/** Azure DevOps's own link to the page the window shows, and which kind it is, or null. */
+function findOwnLink(window: Window): { link: HTMLElement; method: RefreshMethod } | null {
+  const { pathname } = window.location;
+  for (const [method, selector] of OWN_LINK_SELECTORS) {
+    const link = [...window.document.querySelectorAll<HTMLAnchorElement>(selector)].find(
+      (anchor) => new URL(anchor.href, window.location.href).pathname === pathname,
+    );
+    if (link !== undefined) {
+      return { link, method };
+    }
   }
-  const state: unknown = window.history.state;
-  window.dispatchEvent(new window.PopStateEvent("popstate", { state }));
-  return true;
+  return null;
 }
 
+/**
+ * Has Azure DevOps load the page again, as when the owner clicks its link to the page: its own
+ * navigation fetches the page's data, without a page reload. Without such a link it reloads.
+ * Waits as `reloadWhenIdle` does. The method it used, or null when it waits.
+ */
+function refreshWhenIdle(window: Window & typeof globalThis): RefreshMethod | null {
+  if (isOwnerBusy(window.document) || !claimPageUpdate(window.sessionStorage)) {
+    return null;
+  }
+  const ownLink = findOwnLink(window);
+  if (ownLink === null) {
+    window.location.reload();
+    return "page-reload";
+  }
+  ownLink.link.click();
+  return ownLink.method;
+}
+
+export type { RefreshMethod };
 export { isOwnerBusy, refreshWhenIdle, reloadWhenIdle };
