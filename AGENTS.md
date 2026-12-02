@@ -13,6 +13,7 @@ For a sealed script, Claude:
 - never opens its site, in any browser.
 - reads capture files only after `npm run fixtures:import` has run and the owner has skimmed them. The download folder stays unread.
 - asks the owner for a capture, never for pasted HTML, responses or screenshots.
+- never asks the owner to run code or try something on the site. The only code that runs there is the dev script, checked by the owner at hand-off (`feature`).
 - does feature work only against fixtures. Without them, it hands the owner a page list (`sealed-capture`).
 - may read a screenshot the owner offers unasked, and writes none of its values anywhere.
 
