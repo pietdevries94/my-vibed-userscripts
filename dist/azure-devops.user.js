@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Fix Azure DevOps
 // @namespace    https://github.com/pietdevries94/my-vibed-userscripts
-// @version      1.33.2
-// @description  Adds missing features to Azure DevOps. A settings panel in the top bar turns each one on or off and marks new ones. General: Pull request lists and boards that reload on changes; A button that collapses the side panel of the inbox, Work and the organization home, as on a project. Appearance: Light or Dark to match the system; Avatar initials, off by default; A Windows 98 mode, a work in progress and off by default. Pull request lists: Required reviewers first; How long ago each active pull request was published, in red after two weekdays; The linked work item's id on each pull request, in a colour shared by the pull requests of one work item, with a switch that groups the lists by work item; The Assigned to me tabs under each other, as cards that fold on their own, so you scroll through them all; The lists as a table, with a column per field under a header, on by default with a Table switch; A Hide drafts switch, with a banner in each card that counts the hidden drafts and a button that shows them. Comments and activity: Oldest first, with a button to flip the order; Pushes folded to one line, with a button that shows their commits; Lines that add reviewers joined to one; A New chip that glows on pushes and other changes you have not seen; A button that scrolls to the bottom; A chip with each thread's status; Threads that collapse, with buttons that collapse or expand all of them, or only the done ones; Resolved, Won't fix and Closed threads that start collapsed, unless a comment is unread; Unread comments that glow, with buttons to the first and next unread. Code review: Reviews that post your pending comments in one go, with your vote; A Viewed checkbox on each file in the Files tab, as on GitHub, with viewed files and folders collapsed and buttons to expand or collapse them; Starred reviewers to add in one click, also on a new pull request. Pipelines: Pipeline status on each pull request in the lists; Each check's warnings and errors above the description, in a box that collapses; A Pipeline tab with runs, stages, steps, warnings, errors and logs, and buttons to start, cancel or open a run; A pipeline run page's tabs, such as Code Coverage, as tabs of the pull request. Boards: Days in column dots on cards, with a toggle per column.
+// @version      1.34.0
+// @description  Adds missing features to Azure DevOps. A settings panel in the top bar turns each one on or off and marks new ones. General: Pull request lists and the inbox that show changes without a page reload; A button that collapses the side panel of the inbox, Work and the organization home, as on a project. Appearance: Light or Dark to match the system; Avatar initials, off by default; A Windows 98 mode, a work in progress and off by default. Pull request lists: Required reviewers first; How long ago each active pull request was published, in red after two weekdays; The linked work item's id on each pull request, in a colour shared by the pull requests of one work item, with a switch that groups the lists by work item; The Assigned to me tabs under each other, as cards that fold on their own, so you scroll through them all; The lists as a table, with a column per field under a header, on by default with a Table switch; A Hide drafts switch, with a banner in each card that counts the hidden drafts and a button that shows them. Comments and activity: Oldest first, with a button to flip the order; Pushes folded to one line, with a button that shows their commits; Lines that add reviewers joined to one; A New chip that glows on pushes and other changes you have not seen; A button that scrolls to the bottom; A chip with each thread's status; Threads that collapse, with buttons that collapse or expand all of them, or only the done ones; Resolved, Won't fix and Closed threads that start collapsed, unless a comment is unread; Unread comments that glow, with buttons to the first and next unread. Code review: Reviews that post your pending comments in one go, with your vote; A Viewed checkbox on each file in the Files tab, as on GitHub, with viewed files and folders collapsed and buttons to expand or collapse them; Starred reviewers to add in one click, also on a new pull request. Pipelines: Pipeline status on each pull request in the lists; Each check's warnings and errors above the description, in a box that collapses; A Pipeline tab with runs, stages, steps, warnings, errors and logs, and buttons to start, cancel or open a run; A pipeline run page's tabs, such as Code Coverage, as tabs of the pull request. Boards: Days in column dots on cards, with a toggle per column.
 // @match        https://dev.azure.com/*
 // @match        https://*.visualstudio.com/*
 // @grant        GM_addStyle
@@ -11325,23 +11325,6 @@ ${content}`
     ), document2.body.append(dialog), dialog.showModal();
   }
 
-  // azure-devops/src/pull-requests/assigned-pull-request-requests.ts
-  var MAX_ASSIGNED_PULL_REQUESTS = 200;
-  function pullRequestsPath(repository) {
-    return repository === null ? "/_apis/git/pullrequests" : `/${encodeURIComponent(repository.project)}/_apis/git/repositories/${encodeURIComponent(repository.repository)}/pullrequests`;
-  }
-  function createAssignedPullRequestRequests(options) {
-    return {
-      async getPullRequestsAssignedTo(reviewerId, repository) {
-        let { body, retryAfterSeconds } = await getJson(
-          options,
-          `${pullRequestsPath(repository)}?searchCriteria.reviewerId=${encodeURIComponent(reviewerId)}&searchCriteria.status=active&$top=${MAX_ASSIGNED_PULL_REQUESTS}&api-version=7.1`
-        );
-        return { pullRequests: body.value, retryAfterSeconds };
-      }
-    };
-  }
-
   // azure-devops/src/pipeline/build-requests.ts
   var MAX_PULL_REQUEST_BUILDS = 50;
   async function getPullRequestBuilds(options, { project, pullRequestId }) {
@@ -11367,6 +11350,25 @@ ${content}`
     return {
       getBuildPipeline: async (project, buildId) => getBuildPipeline(options, project, buildId),
       getPullRequestBuilds: async (project, pullRequestId) => getPullRequestBuilds(options, { project, pullRequestId })
+    };
+  }
+
+  // azure-devops/src/pull-requests/my-pull-request-requests.ts
+  var MAX_ASSIGNED_PULL_REQUESTS = 200;
+  function pullRequestsPath(repository) {
+    return repository === null ? "/_apis/git/pullrequests" : `/${encodeURIComponent(repository.project)}/_apis/git/repositories/${encodeURIComponent(repository.repository)}/pullrequests`;
+  }
+  async function getActivePullRequests(options, repository, [criterion, value]) {
+    let { body, retryAfterSeconds } = await getJson(
+      options,
+      `${pullRequestsPath(repository)}?searchCriteria.${criterion}=${encodeURIComponent(value)}&searchCriteria.status=active&$top=${MAX_ASSIGNED_PULL_REQUESTS}&api-version=7.1`
+    );
+    return { pullRequests: body.value, retryAfterSeconds };
+  }
+  function createMyPullRequestRequests(options) {
+    return {
+      getPullRequestsAssignedTo: async (reviewerId, repository) => getActivePullRequests(options, repository, ["reviewerId", reviewerId]),
+      getPullRequestsCreatedBy: async (creatorId) => getActivePullRequests(options, null, ["creatorId", creatorId])
     };
   }
 
@@ -11654,7 +11656,7 @@ ${content}`
       },
       requeuePolicyEvaluation: async (project, evaluationId) => requeuePolicyEvaluation(options, await getProjectId(project), evaluationId),
       saveTheme: async (themeId) => saveTheme(options, themeId),
-      ...createAssignedPullRequestRequests(options),
+      ...createMyPullRequestRequests(options),
       ...createBuildRequests(options),
       ...createReviewRequests(options),
       ...createWorkItemRequests(options),
@@ -11925,49 +11927,8 @@ ${content}`
   }
 
   // azure-devops/src/boards/board.ts
-  var CARD_SELECTOR2 = ".wit-card[data-itemid]";
   function isBoardLocation(location2) {
     return location2.pathname.includes("/_boards/board/");
-  }
-  function findBoardCardIds(root) {
-    let ids = /* @__PURE__ */ new Set();
-    for (let card of root.querySelectorAll(CARD_SELECTOR2)) {
-      let id = Number(card.dataset.itemid);
-      Number.isInteger(id) && id > 0 && ids.add(id);
-    }
-    return [...ids];
-  }
-  function hasBoardChanged(loaded, current) {
-    for (let [id, workItem] of current.workItems) {
-      let loadedWorkItem = loaded.workItems.get(id), isChanged = loadedWorkItem !== void 0 && loadedWorkItem.rev !== workItem.rev, isMyOwnChange = current.myUserId !== null && workItem.changedById === current.myUserId;
-      if (isChanged && !isMyOwnChange)
-        return !0;
-    }
-    return !1;
-  }
-  function watchBoard(client, location2, cardIds) {
-    return {
-      // Cards render as the user scrolls, and the user adds cards. Start comparing those too.
-      extendLoaded: (loaded, current) => ({
-        myUserId: current.myUserId,
-        workItems: new Map([...current.workItems, ...loaded.workItems])
-      }),
-      async fetchSnapshot() {
-        let [{ workItems, retryAfterSeconds }, myUserId] = await Promise.all([
-          client.getWorkItems(cardIds),
-          client.getAuthenticatedUserId()
-        ]);
-        return {
-          retryAfterSeconds,
-          snapshot: {
-            myUserId,
-            workItems: new Map(workItems.map((workItem) => [workItem.id, workItem]))
-          }
-        };
-      },
-      hasChanged: hasBoardChanged,
-      key: `board:${location2.pathname}${location2.search}`
-    };
   }
 
   // azure-devops/src/core/page.ts
@@ -15667,47 +15628,53 @@ ${issue.message ?? ""}`;
     styles: [style_default15]
   };
 
-  // azure-devops/src/features/reload-on-changes/page-reloader.ts
-  var PAGE_CHECK_INTERVAL_MS = 3e4, FAILED_PAGE_CHECK_RETRY_MS = 6e4, MS_PER_SECOND = 1e3;
+  // azure-devops/src/features/reload-on-changes/page-refresher.ts
+  var PAGE_CHECK_INTERVAL_MS = 3e4, FAILED_PAGE_CHECK_RETRY_MS = 6e4, MS_PER_SECOND = 1e3, MAX_WAIT_FOR_READY_MS = 1e4;
+  function noteArrival(state, page) {
+    let key = page?.key ?? null;
+    key !== state.lastPageKey && (state.lastPageKey = key, state.arrivedAt = state.options.now(), state.isArrivalCheckDue = key !== null);
+  }
   function isCheckDue2(state, page, immediately) {
-    return state.loadedSnapshots.has(page.key) ? !state.options.isTabActive() || state.options.now() < state.pausedUntil ? !1 : immediately || state.options.now() >= state.nextCheckAt : !0;
+    let isWaitOver = state.options.now() - state.arrivedAt >= MAX_WAIT_FOR_READY_MS;
+    return page.isReady?.() === !1 && !isWaitOver ? !1 : state.shownSnapshots.has(page.key) ? !state.options.isTabActive() || state.options.now() < state.pausedUntil ? !1 : immediately || state.isArrivalCheckDue || state.options.now() >= state.nextCheckAt : !0;
   }
   function pauseFor(state, retryAfterSeconds) {
     retryAfterSeconds !== null && (state.pausedUntil = state.options.now() + retryAfterSeconds * MS_PER_SECOND);
   }
-  function compareWithLoaded(state, { page, hasLoadedSnapshot }, snapshot) {
-    hasLoadedSnapshot ? page.hasChanged(state.loadedSnapshots.get(page.key), snapshot) ? state.options.reload() : page.extendLoaded && state.loadedSnapshots.set(
-      page.key,
-      page.extendLoaded(state.loadedSnapshots.get(page.key), snapshot)
-    ) : state.loadedSnapshots.set(page.key, snapshot);
+  function compareWithShown(state, { page, hasShownSnapshot }, snapshot) {
+    let hasChanged = hasShownSnapshot && page.hasChanged(state.shownSnapshots.get(page.key), snapshot), isRefreshed = hasChanged && state.options.refresh(), [pageKind] = page.key.split(":");
+    log("refresh check", { hasChanged, isFirst: !hasShownSnapshot, isRefreshed, pageKind }), (!hasChanged || isRefreshed) && state.shownSnapshots.set(page.key, snapshot);
   }
   function recordFailure(state, error) {
     error instanceof AdoRequestError && pauseFor(state, error.retryAfterSeconds), state.nextCheckAt = state.options.now() + FAILED_PAGE_CHECK_RETRY_MS;
   }
   async function runCheck(state, page) {
-    let checkedPage = { hasLoadedSnapshot: state.loadedSnapshots.has(page.key), page };
-    state.isChecking = !0;
+    let checkedPage = { hasShownSnapshot: state.shownSnapshots.has(page.key), page };
+    state.isChecking = !0, state.isArrivalCheckDue = !1;
     try {
       let { snapshot, retryAfterSeconds } = await page.fetchSnapshot();
-      pauseFor(state, retryAfterSeconds), state.nextCheckAt = state.options.now() + PAGE_CHECK_INTERVAL_MS, compareWithLoaded(state, checkedPage, snapshot);
+      pauseFor(state, retryAfterSeconds), state.nextCheckAt = state.options.now() + PAGE_CHECK_INTERVAL_MS, compareWithShown(state, checkedPage, snapshot);
     } catch (error) {
       recordFailure(state, error);
     } finally {
       state.isChecking = !1;
     }
   }
-  function createPageReloader(options) {
+  function createPageRefresher(options) {
     let state = {
+      arrivedAt: 0,
+      isArrivalCheckDue: !1,
       isChecking: !1,
-      loadedSnapshots: /* @__PURE__ */ new Map(),
+      lastPageKey: null,
       nextCheckAt: 0,
       options,
-      pausedUntil: 0
+      pausedUntil: 0,
+      shownSnapshots: /* @__PURE__ */ new Map()
     };
     return {
       async check({ immediately = !1 } = {}) {
         let page = options.currentPage();
-        !page || state.isChecking || !isCheckDue2(state, page, immediately) || await runCheck(state, page);
+        noteArrival(state, page), !(!page || state.isChecking || !isCheckDue2(state, page, immediately)) && await runCheck(state, page);
       }
     };
   }
@@ -15943,79 +15910,157 @@ ${issue.message ?? ""}`;
     }
   }
 
+  // azure-devops/src/features/reload-on-changes/refresh-log.ts
+  var PAGE_DATA_REQUEST = /HierarchyQuery/u, THREADS_REQUEST = /\/threads\?/u, MAX_LOGGED_REQUESTS = 30;
+  function logRequestsAfterRefresh(method, refreshedAt) {
+    log("refresh sent", {
+      isPageReload: method === "page-reload",
+      isSelectedTab: method === "selected-tab",
+      isSidePanelLink: method === "side-panel-link"
+    });
+    let logged = 0, observer = new PerformanceObserver((list) => {
+      for (let entry of list.getEntries()) {
+        let isPageData = PAGE_DATA_REQUEST.test(entry.name), isThreads = THREADS_REQUEST.test(entry.name);
+        if ((isPageData || isThreads) && logged < MAX_LOGGED_REQUESTS) {
+          logged += 1;
+          let msAfter = Math.round(entry.startTime - refreshedAt);
+          log("request after refresh", { isPageData, isThreads, msAfter });
+        }
+      }
+      logged >= MAX_LOGGED_REQUESTS && observer.disconnect();
+    });
+    observer.observe({ type: "resource" });
+  }
+
   // azure-devops/src/features/reload-on-changes/pr-list-changes.ts
-  function snapshotOf(pullRequests) {
+  function commentTextOf(count) {
+    return count === void 0 ? null : `${count.active}/${count.total}`;
+  }
+  function snapshotOf(pullRequests, commentCounts = /* @__PURE__ */ new Map()) {
     return new Map(
       pullRequests.map((pullRequest) => [
         pullRequest.pullRequestId,
-        JSON.stringify([
-          pullRequest.title,
-          pullRequest.isDraft,
-          pullRequest.status,
-          pullRequest.targetRefName,
-          pullRequest.lastMergeSourceCommit?.commitId,
-          pullRequest.autoCompleteSetBy?.id,
-          (pullRequest.reviewers ?? []).map((reviewer) => `${reviewer.id}:${reviewer.vote}:${reviewer.isRequired ?? !1}`).toSorted()
-        ])
+        {
+          comments: commentTextOf(commentCounts.get(pullRequest.pullRequestId)),
+          fields: JSON.stringify([
+            pullRequest.title,
+            pullRequest.isDraft,
+            pullRequest.status,
+            pullRequest.targetRefName,
+            pullRequest.lastMergeSourceCommit?.commitId,
+            pullRequest.autoCompleteSetBy?.id,
+            (pullRequest.reviewers ?? []).map((reviewer) => `${reviewer.id}:${reviewer.vote}:${reviewer.isRequired ?? !1}`).toSorted()
+          ])
+        }
       ])
     );
   }
+  function hasRowChanged(before, after) {
+    let isCommentCountKnown = before.comments !== null && after.comments !== null;
+    return before.fields !== after.fields || isCommentCountKnown && before.comments !== after.comments;
+  }
   function hasListChanged(before, after, onScreenPullRequestIds) {
-    if (before.size !== after.size)
-      return !0;
-    for (let pullRequestId of before.keys())
-      if (!after.has(pullRequestId))
-        return !0;
-    for (let pullRequestId of onScreenPullRequestIds)
-      if (before.has(pullRequestId) && before.get(pullRequestId) !== after.get(pullRequestId))
-        return !0;
-    return !1;
+    return before.size !== after.size || [...before.keys()].some((pullRequestId) => !after.has(pullRequestId)) || [...onScreenPullRequestIds].some((pullRequestId) => {
+      let shown = before.get(pullRequestId), current = after.get(pullRequestId);
+      return shown !== void 0 && current !== void 0 && hasRowChanged(shown, current);
+    });
+  }
+
+  // azure-devops/src/pull-requests/comment-count.ts
+  var TEXT_COMMENT_TYPE2 = "text", ACTIVE_STATUSES = /* @__PURE__ */ new Set(["active", "pending"]);
+  function countComments(threads) {
+    let commentThreads = threads.filter(
+      ({ comments, isDeleted }) => isDeleted !== !0 && (comments ?? []).some(
+        ({ commentType, isDeleted: isCommentDeleted }) => commentType === TEXT_COMMENT_TYPE2 && isCommentDeleted !== !0
+      )
+    );
+    return { active: commentThreads.filter(({ status }) => ACTIVE_STATUSES.has(status ?? "")).length, total: commentThreads.length };
+  }
+
+  // azure-devops/src/features/reload-on-changes/comment-counts.ts
+  async function fetchCommentCounts(client, pullRequests, onScreenPullRequestIds) {
+    let onScreen = new Set(onScreenPullRequestIds), counted = await Promise.all(
+      pullRequests.filter(({ pullRequestId }) => onScreen.has(pullRequestId)).flatMap(
+        ({ pullRequestId, repository }) => repository?.name === void 0 || repository.project?.name === void 0 ? [] : [{ project: repository.project.name, pullRequestId, repository: repository.name }]
+      ).map(async (pullRequest) => {
+        let threads = await client.getPullRequestThreads(pullRequest);
+        return [pullRequest.pullRequestId, countComments(threads)];
+      })
+    );
+    return new Map(counted);
+  }
+
+  // azure-devops/src/features/reload-on-changes/pr-inbox-watch.ts
+  function longestWait(waits) {
+    let asked = waits.filter((wait) => wait !== null);
+    return asked.length === 0 ? null : Math.max(...asked);
+  }
+  function watchPullRequestInbox(client, onScreenPullRequestIds) {
+    return {
+      async fetchSnapshot() {
+        let userId = await client.getAuthenticatedUserId();
+        if (userId === null)
+          throw new Error("Azure DevOps did not tell who the user is");
+        let [assigned, created] = await Promise.all([
+          client.getPullRequestsAssignedTo(userId, null),
+          client.getPullRequestsCreatedBy(userId)
+        ]), pullRequests = [...assigned.pullRequests, ...created.pullRequests], commentCounts = await fetchCommentCounts(
+          client,
+          pullRequests,
+          onScreenPullRequestIds()
+        );
+        return {
+          retryAfterSeconds: longestWait([assigned.retryAfterSeconds, created.retryAfterSeconds]),
+          snapshot: snapshotOf(pullRequests, commentCounts)
+        };
+      },
+      hasChanged: (shown, current) => hasListChanged(shown, current, onScreenPullRequestIds()),
+      isReady: () => onScreenPullRequestIds().length > 0,
+      key: "pull-request-inbox"
+    };
   }
 
   // azure-devops/src/features/reload-on-changes/pr-list-watch.ts
   function watchPullRequestList(client, listPage, onScreenPullRequestIds) {
     return {
       async fetchSnapshot() {
-        let { pullRequests, retryAfterSeconds } = await client.getPullRequests(listPage);
-        return { retryAfterSeconds, snapshot: snapshotOf(pullRequests) };
+        let { pullRequests, retryAfterSeconds } = await client.getPullRequests(listPage), commentCounts = await fetchCommentCounts(
+          client,
+          pullRequests,
+          onScreenPullRequestIds()
+        );
+        return { retryAfterSeconds, snapshot: snapshotOf(pullRequests, commentCounts) };
       },
-      hasChanged: (loaded, current) => hasListChanged(loaded, current, onScreenPullRequestIds()),
+      hasChanged: (shown, current) => hasListChanged(shown, current, onScreenPullRequestIds()),
+      isReady: () => onScreenPullRequestIds().length > 0,
       key: `pull-request-list:${JSON.stringify(listPage)}`
     };
   }
 
   // azure-devops/src/features/reload-on-changes/index.ts
   var reloadOnChanges = {
-    change: { kind: "new", version: "1.7.2" },
-    description: "Pull request lists and boards reload when their content changes on the server. Waits while you type.",
+    change: { kind: "updated", version: "1.34.0" },
+    description: "The pull request inbox and lists load again when something changes on the server, comments included, through Azure DevOps's own link to the page. Waits while you type.",
+    // The id predates the in-place refresh. It stays: it keeps the owner's on/off choice.
     id: "reload-on-changes",
-    name: "Reload lists and boards when they change",
-    start({ basePath: basePath2, client, document: document2, now, reloadWhenIdle: reloadWhenIdle2 }) {
-      let shownPage = { kind: "other" };
+    name: "Refresh pull request lists when they change",
+    start({ basePath: basePath2, client, document: document2, now, refreshWhenIdle: refreshWhenIdle2 }) {
+      let shownPage = { kind: "other" }, onScreenPullRequestIds = () => findPullRequestRows(document2, basePath2).map(({ pullRequest }) => pullRequest.pullRequestId);
       function watchedPage() {
-        if (shownPage.kind === "pull-request-list")
-          return watchPullRequestList(
-            client,
-            shownPage.listPage,
-            () => findPullRequestRows(document2, basePath2).map(
-              ({ pullRequest }) => pullRequest.pullRequestId
-            )
-          );
-        if (shownPage.kind === "board") {
-          let cardIds = findBoardCardIds(document2);
-          return cardIds.length > 0 ? watchBoard(client, location, cardIds) : null;
-        }
-        return null;
+        return shownPage.kind === "pull-request-list" ? watchPullRequestList(client, shownPage.listPage, onScreenPullRequestIds) : shownPage.kind === "pull-request-inbox" ? watchPullRequestInbox(client, onScreenPullRequestIds) : null;
       }
-      let isTabActive2 = !1, reloader = createPageReloader({
+      let isTabActive2 = !1, refresher = createPageRefresher({
         currentPage: watchedPage,
         isTabActive: () => isTabActive2,
         now,
-        reload: reloadWhenIdle2
+        refresh() {
+          let method = refreshWhenIdle2();
+          return method !== null && logRequestsAfterRefresh(method, performance.now()), method !== null;
+        }
       });
       return {
         sync(tick) {
-          shownPage = tick.page, { isTabActive: isTabActive2 } = tick, reloader.check({ immediately: tick.reason === "tab-shown" });
+          shownPage = tick.page, { isTabActive: isTabActive2 } = tick, refresher.check({ immediately: tick.reason === "tab-shown" });
         }
       };
     },
@@ -16501,7 +16546,7 @@ ${issue.message ?? ""}`;
   };
 
   // azure-devops/src/features/pipeline-status/pipeline-status-poller.ts
-  var IN_PROGRESS_POLL_INTERVAL_MS = 2e4, SETTLED_POLL_INTERVAL_MS = 18e4, FAILED_REQUEST_RETRY_MS = 6e4, MS_PER_SECOND2 = 1e3;
+  var IN_PROGRESS_POLL_INTERVAL_MS = 2e4, SETTLED_POLL_INTERVAL_MS = 3e4, FAILED_REQUEST_RETRY_MS = 6e4, MS_PER_SECOND2 = 1e3;
   function showStatuses(state) {
     for (let { row, pullRequest } of state.options.findRows()) {
       let polled = state.polledPullRequests.get(pullRequest.pullRequestId), status = polled?.hasBeenFetched === !0 ? polled.status ?? "none" : "loading";
@@ -18171,13 +18216,6 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
   }
 
   // azure-devops/src/features/assigned-to-me-stacked/comment-count.ts
-  var TEXT_COMMENT_TYPE2 = "text", ACTIVE_STATUSES = /* @__PURE__ */ new Set(["active", "pending"]);
-  function countComments(threads) {
-    let commentThreads = threads.filter(
-      ({ comments, isDeleted }) => isDeleted !== !0 && (comments ?? []).some(({ commentType }) => commentType === TEXT_COMMENT_TYPE2)
-    );
-    return { active: commentThreads.filter(({ status }) => ACTIVE_STATUSES.has(status ?? "")).length, total: commentThreads.length };
-  }
   function createCommentIcon(document2, hasActive) {
     let wrapper = Object.assign(document2.createElement("span"), {
       className: "fluent-icons-enabled"
@@ -18353,9 +18391,9 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
   }
 
   // azure-devops/src/features/assigned-to-me-stacked/assigned-card.ts
-  var CARD_SELECTOR3 = ".repos-pr-section-card", TAB_SELECTOR = '.repos-pr-section-tabs [role="tab"]', TABLE_CONTAINER_SELECTOR = ".bolt-table-container", NO_RESULTS_CLASS = "repos-pr-section-no-results-message", NO_RESULTS_TEXT = "No pull requests for current view", ROW_SELECTOR5 = 'a.bolt-table-row[href*="/pullrequest/"]', STACKED_CLASS = "fix-ado-assigned-stacked", BUILT_CARD_CLASS = "fix-ado-assigned-card", PEEKING_CLASS = "fix-ado-assigned-peeking", CARD_TITLE_SELECTOR = ".repos-pr-section-header-title > .text-ellipsis", TAB_NAME_CLASS = "fix-ado-assigned-tab-name";
+  var CARD_SELECTOR2 = ".repos-pr-section-card", TAB_SELECTOR = '.repos-pr-section-tabs [role="tab"]', TABLE_CONTAINER_SELECTOR = ".bolt-table-container", NO_RESULTS_CLASS = "repos-pr-section-no-results-message", NO_RESULTS_TEXT = "No pull requests for current view", ROW_SELECTOR5 = 'a.bolt-table-row[href*="/pullrequest/"]', STACKED_CLASS = "fix-ado-assigned-stacked", BUILT_CARD_CLASS = "fix-ado-assigned-card", PEEKING_CLASS = "fix-ado-assigned-peeking", CARD_TITLE_SELECTOR = ".repos-pr-section-header-title > .text-ellipsis", TAB_NAME_CLASS = "fix-ado-assigned-tab-name";
   function findAssignedCard(document2) {
-    let card = document2.querySelector(`#${ACTIVE_TAB_ID}`)?.closest(CARD_SELECTOR3), table = card?.querySelector(TABLE_CONTAINER_SELECTOR);
+    let card = document2.querySelector(`#${ACTIVE_TAB_ID}`)?.closest(CARD_SELECTOR2), table = card?.querySelector(TABLE_CONTAINER_SELECTOR);
     if (!card || !table)
       return null;
     let tabs = [...card.querySelectorAll(TAB_SELECTOR)].map((tab) => ({
@@ -18409,7 +18447,7 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
   }
   function createRows(found, pullRequests, context) {
     let template = found.table.querySelector(ROW_SELECTOR5) ?? found.card.ownerDocument.querySelector(
-      `${CARD_SELECTOR3}:not(.${BUILT_CARD_CLASS}) ${ROW_SELECTOR5}`
+      `${CARD_SELECTOR2}:not(.${BUILT_CARD_CLASS}) ${ROW_SELECTOR5}`
     );
     return pullRequests.flatMap((pullRequest, index) => {
       let row = template ? buildAssignedRow(template, pullRequest, context) : null;
@@ -18443,7 +18481,7 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
   var FOLD_BUTTON_SELECTOR = ".repos-pr-section-expand-button", CARD_CONTENT_SELECTOR = ".bolt-card-content", PEEK_DEADLINE_MS = 5e3, titleOf = (card) => card.querySelector(CARD_TITLE_SELECTOR)?.textContent ?? "";
   function foldedCardTitled(document2, title) {
     return [...document2.querySelectorAll(
-      `${CARD_SELECTOR3}:not(.${BUILT_CARD_CLASS})`
+      `${CARD_SELECTOR2}:not(.${BUILT_CARD_CLASS})`
     )].find(
       (card) => title !== "" && titleOf(card) === title && card.querySelector(CARD_CONTENT_SELECTOR) === null
     ) ?? null;
@@ -18712,7 +18750,7 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
 `;
 
   // azure-devops/src/features/hide-drafts/hidden-drafts.ts
-  var LIST_SELECTOR = "table.repos-pr-list > tbody", PULL_REQUEST_ROW_SELECTOR2 = 'a.bolt-table-row[href*="/pullrequest/"]', GROUP_ROW_CLASS = "fix-ado-work-item-group", HIDDEN_DRAFT_ATTRIBUTE = "data-fix-ado-hidden-draft", ONLY_DRAFTS_ATTRIBUTE = "data-fix-ado-only-drafts", CARD_SELECTOR4 = ".repos-pr-section-card", TABLE_CONTAINER_SELECTOR2 = ".bolt-table-container", BANNER_CLASS = "fix-ado-hidden-drafts-banner", COUNT_CLASS = "fix-ado-hidden-drafts-count", onShowDraftsByBanner = /* @__PURE__ */ new WeakMap();
+  var LIST_SELECTOR = "table.repos-pr-list > tbody", PULL_REQUEST_ROW_SELECTOR2 = 'a.bolt-table-row[href*="/pullrequest/"]', GROUP_ROW_CLASS = "fix-ado-work-item-group", HIDDEN_DRAFT_ATTRIBUTE = "data-fix-ado-hidden-draft", ONLY_DRAFTS_ATTRIBUTE = "data-fix-ado-only-drafts", CARD_SELECTOR3 = ".repos-pr-section-card", TABLE_CONTAINER_SELECTOR2 = ".bolt-table-container", BANNER_CLASS = "fix-ado-hidden-drafts-banner", COUNT_CLASS = "fix-ado-hidden-drafts-count", onShowDraftsByBanner = /* @__PURE__ */ new WeakMap();
   function setFlagAttribute(element4, name, isSet) {
     element4.hasAttribute(name) !== isSet && element4.toggleAttribute(name, isSet);
   }
@@ -18762,7 +18800,7 @@ html[data-fix-ado-run-tab-frame] .run-details-page > :not(.run-details-tab-conte
         setFlagAttribute(row, HIDDEN_DRAFT_ATTRIBUTE, isHidden && isDraftRow(row));
       showGroupsWithOnlyDrafts(list, isHidden);
     }
-    for (let card of document2.querySelectorAll(CARD_SELECTOR4))
+    for (let card of document2.querySelectorAll(CARD_SELECTOR3))
       showBanner(card, onShowDrafts);
   }
 
@@ -19605,7 +19643,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
   }
 
   // azure-devops/src/features/table-rows/table-rows.ts
-  var TABLE_ATTRIBUTE = "data-fix-ado-table", HEAD_CLASS = "fix-ado-table-head", CREATED_BY_ME_ATTRIBUTE = "data-fix-ado-created-by-me", CREATED_BY_ME_TITLE = "Created by me", CARD_SELECTOR5 = ".repos-pr-section-card", CARD_TITLE_SELECTOR2 = ".repos-pr-section-header-title > .text-ellipsis", AUTHOR_CELL_SELECTOR = '[aria-colindex="1"]', ID_CLASS = "fix-ado-table-id", REPOSITORY_CLASS = "fix-ado-table-repository", HAS_REPOSITORY_ATTRIBUTE = "data-fix-ado-has-repository", TARGET_CLASS = "fix-ado-table-target", BRANCH_CLASS = "fix-ado-table-branch", WORK_ITEM_CLASS = "fix-ado-table-work-item", WORK_ITEM_LABEL_CLASS = "fix-ado-linked-work-item", LIST_SELECTOR3 = "table.repos-pr-list", ROW_SELECTOR6 = ':scope > tbody > a.bolt-table-row[href*="/pullrequest/"]', LINE_UNDER_TITLE_SELECTOR2 = ".bolt-table-two-line-cell-item:nth-child(2) .secondary-text", COLUMNS = [
+  var TABLE_ATTRIBUTE = "data-fix-ado-table", HEAD_CLASS = "fix-ado-table-head", CREATED_BY_ME_ATTRIBUTE = "data-fix-ado-created-by-me", CREATED_BY_ME_TITLE = "Created by me", CARD_SELECTOR4 = ".repos-pr-section-card", CARD_TITLE_SELECTOR2 = ".repos-pr-section-header-title > .text-ellipsis", AUTHOR_CELL_SELECTOR = '[aria-colindex="1"]', ID_CLASS = "fix-ado-table-id", REPOSITORY_CLASS = "fix-ado-table-repository", HAS_REPOSITORY_ATTRIBUTE = "data-fix-ado-has-repository", TARGET_CLASS = "fix-ado-table-target", BRANCH_CLASS = "fix-ado-table-branch", WORK_ITEM_CLASS = "fix-ado-table-work-item", WORK_ITEM_LABEL_CLASS = "fix-ado-linked-work-item", LIST_SELECTOR3 = "table.repos-pr-list", ROW_SELECTOR6 = ':scope > tbody > a.bolt-table-row[href*="/pullrequest/"]', LINE_UNDER_TITLE_SELECTOR2 = ".bolt-table-two-line-cell-item:nth-child(2) .secondary-text", COLUMNS = [
     ["pipeline", ""],
     ["title", "Pull request"],
     ["author", "Author"],
@@ -19628,7 +19666,7 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
     return row.append(...COLUMNS.map(([column, label]) => createHeadCell(document2, column, label))), head.append(row), head;
   }
   function isCreatedByMe(list) {
-    return list.closest(CARD_SELECTOR5)?.querySelector(CARD_TITLE_SELECTOR2)?.textContent?.trim() === CREATED_BY_ME_TITLE;
+    return list.closest(CARD_SELECTOR4)?.querySelector(CARD_TITLE_SELECTOR2)?.textContent?.trim() === CREATED_BY_ME_TITLE;
   }
   function markHasRepository(list, isTable) {
     let hasRepository = isTable && [...list.querySelectorAll(`:scope > tbody > a > .${REPOSITORY_CLASS}`)].some(
@@ -20576,6 +20614,45 @@ table[data-fix-ado-groups-loading] [data-fix-ado-work-item-hue]::after {
     (section) => section.groups.flatMap((group2) => group2.features)
   ).toSorted((first, second) => startRank(first) - startRank(second));
 
+  // azure-devops/src/core/reload-when-idle.ts
+  var LAST_RELOAD_STORAGE_KEY = "fix-ado-last-page-reload", TEXT_FIELD_SELECTOR = "textarea, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=reset])";
+  function isOwnerBusy(document2) {
+    let focused = document2.activeElement, isTyping = focused !== null && (focused.matches(TEXT_FIELD_SELECTOR) || "isContentEditable" in focused && focused.isContentEditable === !0), hasOpenDialog = document2.querySelector('[role="dialog"], dialog[open]') !== null;
+    return isTyping || hasOpenDialog;
+  }
+  function claimPageUpdate(sessionStorage) {
+    try {
+      let lastReloadAt = Number(sessionStorage.getItem(LAST_RELOAD_STORAGE_KEY));
+      return Date.now() - lastReloadAt < 15e3 ? !1 : (sessionStorage.setItem(LAST_RELOAD_STORAGE_KEY, String(Date.now())), !0);
+    } catch {
+      return !1;
+    }
+  }
+  function reloadWhenIdle(window) {
+    !isOwnerBusy(window.document) && claimPageUpdate(window.sessionStorage) && window.location.reload();
+  }
+  var OWN_LINK_SELECTORS = [
+    ["side-panel-link", "a.navigation-link[href]"],
+    ["selected-tab", "a.bolt-tab.selected[href]"]
+  ];
+  function findOwnLink(window) {
+    let { pathname } = window.location;
+    for (let [method, selector] of OWN_LINK_SELECTORS) {
+      let link = [...window.document.querySelectorAll(selector)].find(
+        (anchor) => new URL(anchor.href, window.location.href).pathname === pathname
+      );
+      if (link !== void 0)
+        return { link, method };
+    }
+    return null;
+  }
+  function refreshWhenIdle(window) {
+    if (isOwnerBusy(window.document) || !claimPageUpdate(window.sessionStorage))
+      return null;
+    let ownLink = findOwnLink(window);
+    return ownLink === null ? (window.location.reload(), "page-reload") : (ownLink.link.click(), ownLink.method);
+  }
+
   // azure-devops/src/core/settings-panel.css
   var settings_panel_default = `/* The settings button in Azure DevOps's top bar: a puzzle piece outline in the text colour,
    like Azure DevOps's own line icons next to it. */
@@ -21297,24 +21374,6 @@ ${settings_panel_default}`;
     return savedChoice(feature.id, feature.isOffByDefault !== !0);
   }
 
-  // azure-devops/src/core/reload-when-idle.ts
-  var LAST_RELOAD_STORAGE_KEY = "fix-ado-last-page-reload", TEXT_FIELD_SELECTOR = "textarea, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=reset])";
-  function isOwnerBusy(document2) {
-    let focused = document2.activeElement, isTyping = focused !== null && (focused.matches(TEXT_FIELD_SELECTOR) || "isContentEditable" in focused && focused.isContentEditable === !0), hasOpenDialog = document2.querySelector('[role="dialog"], dialog[open]') !== null;
-    return isTyping || hasOpenDialog;
-  }
-  function claimReload() {
-    try {
-      let lastReloadAt = Number(sessionStorage.getItem(LAST_RELOAD_STORAGE_KEY));
-      return Date.now() - lastReloadAt < 15e3 ? !1 : (sessionStorage.setItem(LAST_RELOAD_STORAGE_KEY, String(Date.now())), !0);
-    } catch {
-      return !1;
-    }
-  }
-  function reloadWhenIdle(document2) {
-    !isOwnerBusy(document2) && claimReload() && location.reload();
-  }
-
   // azure-devops/src/main.ts
   var TIMER_INTERVAL_MS = 5e3, basePath = apiBasePath(location), isTabActive = () => document.visibilityState === "visible", isInFrame = globalThis.top !== globalThis.self, isOn = (feature) => isFeatureOn(feature, GM_getValue), seenChangeKey = ({ id }) => `${id}-seen-change`, settingsPanel = isInFrame ? null : createSettingsPanel({
     document,
@@ -21348,8 +21407,9 @@ ${settings_panel_default}`;
       document,
       isInFrame,
       now: () => Date.now(),
+      refreshWhenIdle: () => refreshWhenIdle(globalThis.window),
       reloadWhenIdle: () => {
-        reloadWhenIdle(document);
+        reloadWhenIdle(globalThis.window);
       }
     },
     currentPage: () => parsePage(location, basePath),
