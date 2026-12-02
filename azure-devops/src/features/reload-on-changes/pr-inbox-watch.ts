@@ -48,6 +48,7 @@ export function watchPullRequestInbox(
       };
     },
     hasChanged: (shown, current) => hasListChanged(shown, current, onScreenPullRequestIds()),
+    isReady: () => onScreenPullRequestIds().length > 0,
     key: "pull-request-inbox",
   };
 }

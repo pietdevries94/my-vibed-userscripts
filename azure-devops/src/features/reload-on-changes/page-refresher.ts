@@ -4,6 +4,8 @@ import { log } from "../../../../shared/runtime/script-log.ts";
 const PAGE_CHECK_INTERVAL_MS = 30_000;
 const FAILED_PAGE_CHECK_RETRY_MS = 60_000;
 const MS_PER_SECOND = 1000;
+/** A safety cap: a page that shows no rows, such as an empty list, is checked after it. */
+const MAX_WAIT_FOR_READY_MS = 10_000;
 
 /** A page whose content on the server can be compared with what the browser loaded. */
 interface WatchedPage<Snapshot> {
@@ -12,6 +14,8 @@ interface WatchedPage<Snapshot> {
   fetchSnapshot: () => Promise<{ snapshot: Snapshot; retryAfterSeconds: number | null }>;
   // oxlint-disable-next-line typescript/method-signature-style -- method syntax keeps WatchedPage<Snapshot> assignable to WatchedPage<unknown>
   hasChanged(shown: Snapshot, current: Snapshot): boolean;
+  /** False while the page still loads what a check compares, such as its rows. */
+  isReady?: () => boolean;
 }
 
 interface RefresherOptions {
@@ -24,7 +28,10 @@ interface RefresherOptions {
 }
 
 interface PageRefresher {
-  /** `immediately` skips the wait between checks. Use it when the tab becomes active. */
+  /**
+   * `immediately` skips the wait between checks. Use it when the tab becomes active. Arriving at
+   * a page skips it too, once the page is ready: ADO can show a page it cached.
+   */
   check: (when?: { immediately?: boolean }) => Promise<void>;
 }
 
@@ -38,6 +45,10 @@ interface RefresherState {
   nextCheckAt: number;
   pausedUntil: number;
   isChecking: boolean;
+  /** The page of the last call, to notice an arrival. */
+  lastPageKey: string | null;
+  arrivedAt: number;
+  isArrivalCheckDue: boolean;
 }
 
 interface CheckedPage {
@@ -45,19 +56,36 @@ interface CheckedPage {
   hasShownSnapshot: boolean;
 }
 
-/** The first check of a page always runs. Later ones wait for an active tab and the interval. */
+/** Notes the page the browser shows, and whether the owner just arrived there. */
+function noteArrival(state: RefresherState, page: WatchedPage<unknown> | null): void {
+  const key = page?.key ?? null;
+  if (key !== state.lastPageKey) {
+    state.lastPageKey = key;
+    state.arrivedAt = state.options.now();
+    state.isArrivalCheckDue = key !== null;
+  }
+}
+
+/**
+ * Nothing runs before the page is ready. Then the first check of a page always runs. Later
+ * ones wait for an active tab, and for the interval unless the owner just arrived.
+ */
 function isCheckDue(
   state: RefresherState,
   page: WatchedPage<unknown>,
   immediately: boolean,
 ): boolean {
+  const isWaitOver = state.options.now() - state.arrivedAt >= MAX_WAIT_FOR_READY_MS;
+  if (page.isReady?.() === false && !isWaitOver) {
+    return false;
+  }
   if (!state.shownSnapshots.has(page.key)) {
     return true;
   }
   if (!state.options.isTabActive() || state.options.now() < state.pausedUntil) {
     return false;
   }
-  return immediately || state.options.now() >= state.nextCheckAt;
+  return immediately || state.isArrivalCheckDue || state.options.now() >= state.nextCheckAt;
 }
 
 function pauseFor(state: RefresherState, retryAfterSeconds: number | null): void {
@@ -92,6 +120,7 @@ function recordFailure(state: RefresherState, error: unknown): void {
 async function runCheck(state: RefresherState, page: WatchedPage<unknown>): Promise<void> {
   const checkedPage = { hasShownSnapshot: state.shownSnapshots.has(page.key), page };
   state.isChecking = true;
+  state.isArrivalCheckDue = false;
   try {
     const { snapshot, retryAfterSeconds } = await page.fetchSnapshot();
     pauseFor(state, retryAfterSeconds);
@@ -111,7 +140,10 @@ async function runCheck(state: RefresherState, page: WatchedPage<unknown>): Prom
  */
 function createPageRefresher(options: RefresherOptions): PageRefresher {
   const state: RefresherState = {
+    arrivedAt: 0,
+    isArrivalCheckDue: false,
     isChecking: false,
+    lastPageKey: null,
     nextCheckAt: 0,
     options,
     pausedUntil: 0,
@@ -120,6 +152,7 @@ function createPageRefresher(options: RefresherOptions): PageRefresher {
   return {
     async check({ immediately = false } = {}) {
       const page = options.currentPage();
+      noteArrival(state, page);
       if (!page || state.isChecking || !isCheckDue(state, page, immediately)) {
         return;
       }
@@ -129,4 +162,9 @@ function createPageRefresher(options: RefresherOptions): PageRefresher {
 }
 
 export type { PageRefresher, WatchedPage };
-export { FAILED_PAGE_CHECK_RETRY_MS, PAGE_CHECK_INTERVAL_MS, createPageRefresher };
+export {
+  FAILED_PAGE_CHECK_RETRY_MS,
+  MAX_WAIT_FOR_READY_MS,
+  PAGE_CHECK_INTERVAL_MS,
+  createPageRefresher,
+};

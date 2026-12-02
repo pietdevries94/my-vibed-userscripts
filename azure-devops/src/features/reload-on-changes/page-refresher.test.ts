@@ -1,5 +1,6 @@
 import {
   FAILED_PAGE_CHECK_RETRY_MS,
+  MAX_WAIT_FOR_READY_MS,
   PAGE_CHECK_INTERVAL_MS,
   createPageRefresher,
 } from "./page-refresher.ts";
@@ -13,6 +14,7 @@ interface FakeBrowser {
   failWith: Error | null;
   fetchedKeys: string[];
   isOwnerBusy: boolean;
+  isPageReady: boolean;
   isTabActive: boolean;
   pageKey: string | null;
   refreshCount: number;
@@ -26,6 +28,7 @@ function refresherOnFakeBrowser(): { browser: FakeBrowser; refresher: PageRefres
     failWith: null,
     fetchedKeys: [],
     isOwnerBusy: false,
+    isPageReady: true,
     isTabActive: true,
     pageKey: "page-a",
     refreshCount: 0,
@@ -41,6 +44,7 @@ function refresherOnFakeBrowser(): { browser: FakeBrowser; refresher: PageRefres
       return { retryAfterSeconds: browser.retryAfterSeconds, snapshot: browser.serverContent };
     },
     hasChanged: (loaded, current) => loaded !== current,
+    isReady: () => browser.isPageReady,
     key,
   });
   const refresher = createPageRefresher({
@@ -209,4 +213,50 @@ test("a refresh that waits for the owner comes at the next check", async () => {
   browser.clock += PAGE_CHECK_INTERVAL_MS;
   await refresher.check();
   assert.equal(browser.refreshCount, 1);
+});
+
+test("arriving at a page again checks it right away", async () => {
+  const { browser, refresher } = refresherOnFakeBrowser();
+  await refresher.check();
+  browser.pageKey = null;
+  await refresher.check();
+  browser.serverContent = "changed";
+  browser.pageKey = "page-a";
+  browser.clock = 1;
+  await refresher.check();
+  assert.equal(browser.refreshCount, 1);
+});
+
+test("an arrival check waits until the page shows its rows", async () => {
+  const { browser, refresher } = refresherOnFakeBrowser();
+  await refresher.check();
+  browser.pageKey = "page-b";
+  browser.isPageReady = false;
+  await refresher.check();
+  assert.deepEqual(browser.fetchedKeys, ["page-a"]);
+
+  browser.isPageReady = true;
+  await refresher.check();
+  assert.deepEqual(browser.fetchedKeys, ["page-a", "page-b"]);
+});
+
+test("after the arrival check, staying on the page waits for the interval", async () => {
+  const { browser, refresher } = refresherOnFakeBrowser();
+  await refresher.check();
+  browser.clock = 1;
+  await refresher.check();
+  assert.equal(browser.fetchedKeys.length, 1);
+});
+
+test("a page that shows no rows is checked once the wait for them runs out", async () => {
+  const { browser, refresher } = refresherOnFakeBrowser();
+  browser.isPageReady = false;
+  await refresher.check();
+  browser.clock = MAX_WAIT_FOR_READY_MS - 1;
+  await refresher.check();
+  assert.deepEqual(browser.fetchedKeys, []);
+
+  browser.clock = MAX_WAIT_FOR_READY_MS;
+  await refresher.check();
+  assert.deepEqual(browser.fetchedKeys, ["page-a"]);
 });
