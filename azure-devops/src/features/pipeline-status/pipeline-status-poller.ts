@@ -6,7 +6,7 @@ import type { PullRequestRef } from "../../pull-requests/pull-request-link.ts";
 import type { ShownStatus } from "../../pipeline/pipeline-status-icon.ts";
 
 const IN_PROGRESS_POLL_INTERVAL_MS = 20_000;
-const SETTLED_POLL_INTERVAL_MS = 180_000;
+const SETTLED_POLL_INTERVAL_MS = 30_000;
 const FAILED_REQUEST_RETRY_MS = 60_000;
 const MS_PER_SECOND = 1000;
 

@@ -142,6 +142,15 @@ test("a settled pull request is fetched again after the settled interval", async
   assert.equal(list.fetchedIds.length, 2);
 });
 
+test("a new run on a settled pull request shows within 30 seconds", async () => {
+  const { list, poller } = pollerOnFakeList([1]);
+  await poller.sync();
+  list.respond = respondWithBuild("running");
+  list.clock = 30_000;
+  await poller.sync();
+  assert.equal(list.shown.get(1), "running");
+});
+
 test("a running pull request is fetched again sooner and the shown status follows", async () => {
   const { list, poller } = pollerOnFakeList([1]);
   list.respond = respondWithBuild("running");
@@ -222,15 +231,15 @@ test("Retry-After pauses all requests", async () => {
   const { list, poller } = pollerOnFakeList([1, 2]);
   list.respond = (): ReturnType<Respond> => ({
     evaluations: [buildEvaluation("approved")],
-    retryAfterSeconds: 30,
+    retryAfterSeconds: 20,
   });
   await poller.sync();
   assert.deepEqual(list.fetchedIds, [1]);
 
-  list.clock = 29_999;
+  list.clock = 19_999;
   await poller.sync();
   assert.deepEqual(list.fetchedIds, [1]);
-  list.clock = 30_000;
+  list.clock = 20_000;
   list.respond = respondWithBuild("approved");
   await poller.sync();
   assert.deepEqual(list.fetchedIds, [1, 2]);
