@@ -1,17 +1,15 @@
 // What the fake site's actions change, on top of the captured pages: build statuses,
-// pull request changes, required reviewers and work item changes.
+// pull request changes and required reviewers.
+import { currentIsDraft, draftActions, draftChanges } from "./drafts.ts";
+import { overviewVariantActions, resetOverviewVariants } from "./overview-variants.ts";
+import { resetStarredReviewers, starredReviewerActions } from "./starred-reviewers.ts";
 import {
-  boardData,
   showCapture,
   showDefaultCaptures,
   showFilesCapture,
   showPullRequestCapture,
 } from "./data.ts";
-import { currentIsDraft, draftActions, draftChanges } from "./drafts.ts";
-import { overviewVariantActions, resetOverviewVariants } from "./overview-variants.ts";
-import { resetStarredReviewers, starredReviewerActions } from "./starred-reviewers.ts";
 import { BUILD_POLICY_TYPE_ID } from "../src/pipeline/pipeline-status.ts";
-import type { BoardWorkItem } from "../src/boards/board.ts";
 import type { FakeSiteAction } from "../../shared/dev/fake-site/server.ts";
 import type { ListedPullRequest } from "../src/features/reload-on-changes/pr-list-changes.ts";
 import type { PolicyEvaluation } from "../src/pipeline/pipeline-status.ts";
@@ -28,12 +26,10 @@ const BUILD_STATUSES = [
   "broken",
   "expired",
 ];
-const SOMEONE_ELSE_ID = "00000000-0000-4000-8000-0000000fffff";
 
 const buildStatuses = new Map<string, string>();
 const pullRequestRevisions = new Map<number, number>();
 const requiredReviewers = new Map<number, Set<number>>();
-const workItemChanges = new Map<number, { rev: number; changedById: string }>();
 let isNewestRunCancelling = false;
 
 function buildStatusKey(page: string, pullRequestId: string): string {
@@ -98,11 +94,6 @@ function currentBuilds(builds: unknown[]): unknown[] {
   return [{ ...newest, result: undefined, status: "cancelling" }, ...older];
 }
 
-/** A captured work item with the changes the actions made. */
-function currentWorkItem(workItem: BoardWorkItem): BoardWorkItem {
-  return { ...workItem, ...workItemChanges.get(workItem.id) };
-}
-
 function numberParameter(query: URLSearchParams, name: string): number {
   const value = Number(query.get(name));
   if (!Number.isInteger(value)) {
@@ -141,26 +132,8 @@ function toggleRequiredReviewer(query: URLSearchParams): unknown {
   return Object.fromEntries([...requiredReviewers].map(([id, indexes]) => [id, [...indexes]]));
 }
 
-function changeWorkItem(query: URLSearchParams): unknown {
-  const id = numberParameter(query, "id");
-  const captured = boardData().data.workItems.find((workItem) => workItem.id === id);
-  if (captured === undefined) {
-    throw new TypeError(`no work item ${id} on the captured board`);
-  }
-  const changedById =
-    query.get("by") === "me" ? (boardData().data.myUserId ?? SOMEONE_ELSE_ID) : SOMEONE_ELSE_ID;
-  workItemChanges.set(id, { changedById, rev: currentWorkItem(captured).rev + 1 });
-  return Object.fromEntries(workItemChanges);
-}
-
 function reset(): unknown {
-  for (const changes of [
-    buildStatuses,
-    draftChanges,
-    pullRequestRevisions,
-    requiredReviewers,
-    workItemChanges,
-  ]) {
+  for (const changes of [buildStatuses, draftChanges, pullRequestRevisions, requiredReviewers]) {
     changes.clear();
   }
   addedReviewers.length = 0;
@@ -173,11 +146,6 @@ function reset(): unknown {
   return "reset";
 }
 
-/** The first card of the captured board, for the index link. */
-function firstWorkItemId(): number {
-  return boardData().data.workItems[0]?.id ?? 0;
-}
-
 /** The actions on the pull request lists. */
 function pullRequestListActions(): FakeSiteAction[] {
   return [
@@ -188,7 +156,8 @@ function pullRequestListActions(): FakeSiteAction[] {
       run: setBuildStatus,
     },
     {
-      description: "A new commit on a listed pull request. The list page reloads itself.",
+      description:
+        "A new commit on a listed pull request, on the repository list and in the inbox.",
       example: "pullRequestId=1001",
       name: "change-pull-request",
       run: changePullRequest,
@@ -243,12 +212,6 @@ function actions(): FakeSiteAction[] {
         return { isNewestRunCancelling };
       },
     },
-    {
-      description: "Someone else (or by=me, the signed-in user) changes a work item on the board.",
-      example: `id=${firstWorkItemId()}&by=other`,
-      name: "change-work-item",
-      run: changeWorkItem,
-    },
     ...captureActions(),
     ...overviewVariantActions,
     ...starredReviewerActions,
@@ -264,4 +227,4 @@ function actions(): FakeSiteAction[] {
 }
 
 export { draftPillScript } from "./drafts.ts";
-export { actions, currentBuilds, currentEvaluations, currentPullRequest, currentWorkItem };
+export { actions, currentBuilds, currentEvaluations, currentPullRequest };

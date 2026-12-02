@@ -7,6 +7,7 @@ import {
 import type { AdoClient } from "../../core/ado-client.ts";
 import { AdoRequestError } from "../../core/ado-client.ts";
 import { BUILD_POLICY_TYPE_ID } from "../../pipeline/pipeline-status.ts";
+import type { MyPullRequestRequests } from "../../pull-requests/my-pull-request-requests.ts";
 import type { PipelineStatusPoller } from "./pipeline-status-poller.ts";
 import type { PolicyEvaluation } from "../../pipeline/pipeline-status.ts";
 import type { ShownStatus } from "../../pipeline/pipeline-status-icon.ts";
@@ -47,6 +48,11 @@ const UNUSED_REVIEW_REQUESTS = {
   setPullRequestVote: notUsedByThePoller,
 };
 
+const UNUSED_MY_PULL_REQUEST_REQUESTS: MyPullRequestRequests = {
+  getPullRequestsAssignedTo: notUsedByThePoller,
+  getPullRequestsCreatedBy: notUsedByThePoller,
+};
+
 const UNUSED_WORK_ITEM_REQUESTS: WorkItemRequests = {
   getPullRequestWorkItemIds: notUsedByThePoller,
   getWorkItemTitle: notUsedByThePoller,
@@ -73,6 +79,7 @@ function pollerOnFakeList(pullRequestIds: number[]): {
   const client: AdoClient = {
     ...UNUSED_REVIEW_REQUESTS,
     ...UNUSED_WORK_ITEM_REQUESTS,
+    ...UNUSED_MY_PULL_REQUEST_REQUESTS,
     addPullRequestReviewer: notUsedByThePoller,
     cancelBuild: notUsedByThePoller,
     getAuthenticatedUserId: notUsedByThePoller,
@@ -84,7 +91,6 @@ function pollerOnFakeList(pullRequestIds: number[]): {
     getPullRequestBuilds: notUsedByThePoller,
     getPullRequestReviewers: notUsedByThePoller,
     getPullRequests: notUsedByThePoller,
-    getPullRequestsAssignedTo: notUsedByThePoller,
     getTimeline: notUsedByThePoller,
     requeuePolicyEvaluation: notUsedByThePoller,
     saveTheme: notUsedByThePoller,

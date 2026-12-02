@@ -1,5 +1,6 @@
 import { FEATURES, SETTINGS_SECTIONS } from "./features/index.ts";
 import type { Feature, SyncReason } from "./core/feature.ts";
+import { refreshWhenIdle, reloadWhenIdle } from "./core/reload-when-idle.ts";
 import { SETTINGS_PANEL_STYLE } from "./core/settings-panel-style.ts";
 import { apiBasePath } from "./pull-requests/pull-request-link.ts";
 import { createAdoClient } from "./core/ado-client.ts";
@@ -8,7 +9,6 @@ import { createSettingsPanel } from "./core/settings-panel.ts";
 import { createSyncBeforePaint } from "./core/sync-before-paint.ts";
 import { isFeatureOn } from "./core/feature.ts";
 import { parsePage } from "./core/page.ts";
-import { reloadWhenIdle } from "./core/reload-when-idle.ts";
 
 const TIMER_INTERVAL_MS = 5000;
 
@@ -59,8 +59,9 @@ const runner = createFeatureRunner({
     document,
     isInFrame,
     now: () => Date.now(),
+    refreshWhenIdle: () => refreshWhenIdle(globalThis.window),
     reloadWhenIdle: () => {
-      reloadWhenIdle(document);
+      reloadWhenIdle(globalThis.window);
     },
   },
   currentPage: () => parsePage(location, basePath),

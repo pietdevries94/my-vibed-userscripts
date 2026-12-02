@@ -15,8 +15,8 @@ function isOwnerBusy(document: Document): boolean {
   return isTyping || hasOpenDialog;
 }
 
-/** Records this reload, unless the last one was too recent. False when the reload must wait. */
-function claimReload(): boolean {
+/** Records this reload or refresh, unless the last one was too recent. False when it must wait. */
+function claimPageUpdate(sessionStorage: Storage): boolean {
   try {
     const lastReloadAt = Number(sessionStorage.getItem(LAST_RELOAD_STORAGE_KEY));
     if (Date.now() - lastReloadAt < MIN_TIME_BETWEEN_RELOADS_MS) {
@@ -33,10 +33,24 @@ function claimReload(): boolean {
  * Reloads the page, unless the owner types or has a dialog open (a work item, for example),
  * or the page reloaded moments ago, so a bug cannot cause a reload loop. The next check retries.
  */
-function reloadWhenIdle(document: Document): void {
-  if (!isOwnerBusy(document) && claimReload()) {
-    location.reload();
+function reloadWhenIdle(window: Window & typeof globalThis): void {
+  if (!isOwnerBusy(window.document) && claimPageUpdate(window.sessionStorage)) {
+    window.location.reload();
   }
 }
 
-export { isOwnerBusy, reloadWhenIdle };
+/**
+ * Has Azure DevOps show the page again with fresh data, without a reload, so nothing flashes:
+ * its router handles a popstate event as a navigation to the address bar. Waits as
+ * `reloadWhenIdle` does. False when it waits.
+ */
+function refreshWhenIdle(window: Window & typeof globalThis): boolean {
+  if (isOwnerBusy(window.document) || !claimPageUpdate(window.sessionStorage)) {
+    return false;
+  }
+  const state: unknown = window.history.state;
+  window.dispatchEvent(new window.PopStateEvent("popstate", { state }));
+  return true;
+}
+
+export { isOwnerBusy, refreshWhenIdle, reloadWhenIdle };

@@ -35,7 +35,7 @@ interface PullRequestPageData {
     evaluationsByPullRequestId: Record<string, CapturedEvaluations>;
     pullRequests?: ListedPullRequest[];
     /** The pull requests assigned to me, with my votes. Captures before it have none. */
-    assignedToMe?: { authenticatedUserId?: string | null; pullRequests?: unknown[] };
+    assignedToMe?: { authenticatedUserId?: string | null; pullRequests?: ListedPullRequest[] };
   };
   meta: { projects: Record<string, string>; statusColors: Record<string, string> };
 }

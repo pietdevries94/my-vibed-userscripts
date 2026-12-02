@@ -5,7 +5,12 @@
 import type { FakeRequest, FakeResponse } from "../../shared/dev/fake-site/server.ts";
 import { THEME_PATH, themeAction, themeResponse } from "./theme.ts";
 import { actions, currentBuilds, currentEvaluations, currentPullRequest } from "./state.ts";
-import { assignedToMeResponse, isAssignedToMeRequest, listUserId } from "./assigned-to-me.ts";
+import {
+  assignedToMeResponse,
+  isAssignedToMeRequest,
+  isCreatedByMeRequest,
+  listUserId,
+} from "./assigned-to-me.ts";
 import {
   boardData,
   pageHtml,
@@ -111,6 +116,9 @@ function evaluationsResponse(request: FakeRequest): FakeResponse {
 function pullRequestsResponse(request: FakeRequest): FakeResponse {
   if (isAssignedToMeRequest(request)) {
     return assignedToMeResponse(pullRequestPageOf(request));
+  }
+  if (isCreatedByMeRequest(request)) {
+    return jsonResponse({ count: 0, value: [] });
   }
   const isActive = request.url.searchParams.get("searchCriteria.status") === "active";
   const listed = pullRequestPageData("pr-list").data.pullRequests ?? [];

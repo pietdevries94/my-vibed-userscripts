@@ -1,7 +1,6 @@
 // The board's work item API: the cards' revisions, and invented updates for days in column.
 import type { FakeRequest, FakeResponse } from "../../shared/dev/fake-site/server.ts";
 import { boardData } from "./data.ts";
-import { currentWorkItem } from "./state.ts";
 import { jsonResponse } from "../../shared/dev/fake-site/server.ts";
 
 function workItemsResponse(request: FakeRequest): FakeResponse {
@@ -12,7 +11,7 @@ function workItemsResponse(request: FakeRequest): FakeResponse {
     if (workItem === undefined) {
       return null;
     }
-    const { changedById, rev } = currentWorkItem(workItem);
+    const { changedById, rev } = workItem;
     return { fields: { "System.ChangedBy": { id: changedById }, "System.Rev": rev }, id, rev };
   });
   return jsonResponse({ count: value.length, value });

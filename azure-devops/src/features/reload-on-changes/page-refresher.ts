@@ -10,32 +10,30 @@ interface WatchedPage<Snapshot> {
   key: string;
   fetchSnapshot: () => Promise<{ snapshot: Snapshot; retryAfterSeconds: number | null }>;
   // oxlint-disable-next-line typescript/method-signature-style -- method syntax keeps WatchedPage<Snapshot> assignable to WatchedPage<unknown>
-  hasChanged(loaded: Snapshot, current: Snapshot): boolean;
-  /** Adds what `current` knows about items that appeared on the page after its first load. */
-  // oxlint-disable-next-line typescript/method-signature-style -- method syntax keeps WatchedPage<Snapshot> assignable to WatchedPage<unknown>
-  extendLoaded?(loaded: Snapshot, current: Snapshot): Snapshot;
+  hasChanged(shown: Snapshot, current: Snapshot): boolean;
 }
 
-interface ReloaderOptions {
+interface RefresherOptions {
   now: () => number;
   /** The watched page the browser shows, or null on any other page. */
   currentPage: () => WatchedPage<unknown> | null;
   isTabActive: () => boolean;
-  reload: () => void;
+  /** Shows the page's new content. False when the refresh has to wait, such as while the owner types. */
+  refresh: () => boolean;
 }
 
-interface PageReloader {
+interface PageRefresher {
   /** `immediately` skips the wait between checks. Use it when the tab becomes active. */
   check: (when?: { immediately?: boolean }) => Promise<void>;
 }
 
-interface ReloaderState {
-  options: ReloaderOptions;
+interface RefresherState {
+  options: RefresherOptions;
   /**
-   * Kept for the whole page lifetime. ADO can show cached content after
-   * in-app navigation, so the snapshot from the first visit stays the reference.
+   * What each page showed at its first load or last refresh. Kept when the owner leaves a page:
+   * ADO can show cached content after in-app navigation.
    */
-  loadedSnapshots: Map<string, unknown>;
+  shownSnapshots: Map<string, unknown>;
   nextCheckAt: number;
   pausedUntil: number;
   isChecking: boolean;
@@ -43,16 +41,16 @@ interface ReloaderState {
 
 interface CheckedPage {
   page: WatchedPage<unknown>;
-  hasLoadedSnapshot: boolean;
+  hasShownSnapshot: boolean;
 }
 
 /** The first check of a page always runs. Later ones wait for an active tab and the interval. */
 function isCheckDue(
-  state: ReloaderState,
+  state: RefresherState,
   page: WatchedPage<unknown>,
   immediately: boolean,
 ): boolean {
-  if (!state.loadedSnapshots.has(page.key)) {
+  if (!state.shownSnapshots.has(page.key)) {
     return true;
   }
   if (!state.options.isTabActive() || state.options.now() < state.pausedUntil) {
@@ -61,44 +59,41 @@ function isCheckDue(
   return immediately || state.options.now() >= state.nextCheckAt;
 }
 
-function pauseFor(state: ReloaderState, retryAfterSeconds: number | null): void {
+function pauseFor(state: RefresherState, retryAfterSeconds: number | null): void {
   if (retryAfterSeconds !== null) {
     state.pausedUntil = state.options.now() + retryAfterSeconds * MS_PER_SECOND;
   }
 }
 
-function compareWithLoaded(
-  state: ReloaderState,
-  { page, hasLoadedSnapshot }: CheckedPage,
+function compareWithShown(
+  state: RefresherState,
+  { page, hasShownSnapshot }: CheckedPage,
   snapshot: unknown,
 ): void {
-  if (!hasLoadedSnapshot) {
-    state.loadedSnapshots.set(page.key, snapshot);
-  } else if (page.hasChanged(state.loadedSnapshots.get(page.key), snapshot)) {
-    state.options.reload();
-  } else if (page.extendLoaded) {
-    state.loadedSnapshots.set(
-      page.key,
-      page.extendLoaded(state.loadedSnapshots.get(page.key), snapshot),
-    );
+  const isShown =
+    !hasShownSnapshot ||
+    !page.hasChanged(state.shownSnapshots.get(page.key), snapshot) ||
+    state.options.refresh();
+  if (isShown) {
+    state.shownSnapshots.set(page.key, snapshot);
   }
 }
 
-function recordFailure(state: ReloaderState, error: unknown): void {
+function recordFailure(state: RefresherState, error: unknown): void {
   if (error instanceof AdoRequestError) {
     pauseFor(state, error.retryAfterSeconds);
   }
   state.nextCheckAt = state.options.now() + FAILED_PAGE_CHECK_RETRY_MS;
 }
 
-async function runCheck(state: ReloaderState, page: WatchedPage<unknown>): Promise<void> {
-  const checkedPage = { hasLoadedSnapshot: state.loadedSnapshots.has(page.key), page };
+async function runCheck(state: RefresherState, page: WatchedPage<unknown>): Promise<void> {
+  const checkedPage = { hasShownSnapshot: state.shownSnapshots.has(page.key), page };
   state.isChecking = true;
   try {
     const { snapshot, retryAfterSeconds } = await page.fetchSnapshot();
     pauseFor(state, retryAfterSeconds);
     state.nextCheckAt = state.options.now() + PAGE_CHECK_INTERVAL_MS;
-    compareWithLoaded(state, checkedPage, snapshot);
+    compareWithShown(state, checkedPage, snapshot);
   } catch (error) {
     recordFailure(state, error);
   } finally {
@@ -107,17 +102,17 @@ async function runCheck(state: ReloaderState, page: WatchedPage<unknown>): Promi
 }
 
 /**
- * Reloads the page when its content on the server differs from what the page
- * loaded. Checks only while the tab is active, except for the first check of a
+ * Refreshes the page when its content on the server differs from what the page
+ * shows. Checks only while the tab is active, except for the first check of a
  * page, which records what the page loaded.
  */
-function createPageReloader(options: ReloaderOptions): PageReloader {
-  const state: ReloaderState = {
+function createPageRefresher(options: RefresherOptions): PageRefresher {
+  const state: RefresherState = {
     isChecking: false,
-    loadedSnapshots: new Map(),
     nextCheckAt: 0,
     options,
     pausedUntil: 0,
+    shownSnapshots: new Map(),
   };
   return {
     async check({ immediately = false } = {}) {
@@ -130,5 +125,5 @@ function createPageReloader(options: ReloaderOptions): PageReloader {
   };
 }
 
-export type { PageReloader, WatchedPage };
-export { FAILED_PAGE_CHECK_RETRY_MS, PAGE_CHECK_INTERVAL_MS, createPageReloader };
+export type { PageRefresher, WatchedPage };
+export { FAILED_PAGE_CHECK_RETRY_MS, PAGE_CHECK_INTERVAL_MS, createPageRefresher };

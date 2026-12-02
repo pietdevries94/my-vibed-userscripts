@@ -5,7 +5,7 @@
     {
       "category": "General",
       "points": [
-        "Pull request lists and boards that reload on changes",
+        "Pull request lists and the inbox that show changes without a page reload",
         "A button that collapses the side panel of the inbox, Work and the organization home, as on a project"
       ]
     },

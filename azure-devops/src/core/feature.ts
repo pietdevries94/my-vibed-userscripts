@@ -12,6 +12,8 @@ interface FeatureContext {
   now: () => number;
   /** Reloads, unless the owner types or has a dialog open, or the page reloaded moments ago. */
   reloadWhenIdle: () => void;
+  /** Has Azure DevOps show the page with fresh data, without a reload. Waits as `reloadWhenIdle` does; false then. */
+  refreshWhenIdle: () => boolean;
 }
 
 /** Why the runner syncs the features. */
