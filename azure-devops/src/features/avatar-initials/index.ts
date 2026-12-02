@@ -7,6 +7,7 @@ const avatarInitials: Feature = {
   description: "Shows initials in a colour per person.",
   // The key of the earlier menu setting, so the owner's choice stays.
   id: "avatar-initials",
+  isOffByDefault: true,
   name: "Initials on avatars",
   start: ({ document }) => ({
     sync() {

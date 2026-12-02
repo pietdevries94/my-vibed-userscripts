@@ -20,7 +20,7 @@ Adds missing features to Azure DevOps. A settings panel in the top bar turns eac
 **Appearance**
 
 - Light or Dark to match the system
-- Avatar initials
+- Avatar initials, off by default
 - A Windows 98 mode, a work in progress and off by default
 
 **Pull request lists**
