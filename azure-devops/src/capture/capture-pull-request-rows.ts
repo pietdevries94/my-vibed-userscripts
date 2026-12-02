@@ -1,6 +1,8 @@
 // The pull request list and inbox capture: the rows' policy evaluations, the
-// project ids they needed, the pull requests assigned to me and the status colours. Dev file only.
+// project ids they needed, the pull requests assigned to me, the status colours, and how the
+// page loaded its data. Dev file only.
 import type { CapturePage, GetOnlyFetch } from "../../../shared/dev/capture/capture.ts";
+import { dataProviderShapes, loadRequestShapes } from "./capture-page-load.ts";
 import type { AdoClient } from "../core/ado-client.ts";
 import type { Pseudonyms } from "../../../shared/dev/scrub/pseudonyms.ts";
 import type { PullRequestListPage } from "../pull-requests/pull-request-link.ts";
@@ -64,7 +66,8 @@ async function collectEvaluations(
 }
 
 /**
- * The rows' policy evaluations, the project ids they needed, and the status colours.
+ * The rows' policy evaluations, the project ids they needed, the status colours, and the
+ * shapes of the page's own data.
  * `listPage` also adds the repository's pull request list, as the list check fetches it.
  */
 async function collectPullRequestRows(
@@ -91,6 +94,8 @@ async function collectPullRequestRows(
   );
   const meta = {
     isLegacyHost: location.hostname !== "dev.azure.com",
+    // Where the page gets what its rows show, such as comment counts. Shapes only, no values.
+    pageLoad: { dataProviders: dataProviderShapes(document), requests: loadRequestShapes() },
     projects,
     statusColors: statusColors(),
   };
