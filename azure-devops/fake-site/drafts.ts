@@ -1,13 +1,14 @@
 // Draft and publish on the fake pull request lists. The toggle-draft action moves a listed
 // pull request into draft or out of it: the list page flips its Draft pill, the repository
 // list API reports the new isDraft, and the pull request's threads gain an IsDraftUpdate
-// thread, as Azure DevOps adds one on each change.
+// thread, as Azure DevOps adds one on each change. They also hold the comments of list-comments.ts.
 import type {
   FakeRequest,
   FakeResponse,
   FakeSiteAction,
 } from "../../shared/dev/fake-site/server.ts";
 import type { ListedPullRequest } from "../src/features/reload-on-changes/pr-list-changes.ts";
+import { commentThreadsOf } from "./list-comments.ts";
 import { jsonResponse } from "../../shared/dev/fake-site/server.ts";
 
 const MS_PER_HOUR = 3_600_000;
@@ -45,12 +46,13 @@ function inventedCreationDate(pullRequestId: number): string {
 const isFromPullRequestList = (request: FakeRequest): boolean =>
   /\/(?:pullrequests|_pulls)$/u.test(request.refererPath ?? "");
 
-function draftThreadsResponse(pullRequestId: number): FakeResponse {
-  const value = (draftChanges.get(pullRequestId) ?? []).map((date, index) => ({
+function listThreadsResponse(pullRequestId: number): FakeResponse {
+  const draftThreads = (draftChanges.get(pullRequestId) ?? []).map((date, index) => ({
     id: index + 1,
     properties: { CodeReviewThreadType: { $type: "System.String", $value: "IsDraftUpdate" } },
     publishedDate: date,
   }));
+  const value = [...draftThreads, ...commentThreadsOf(pullRequestId, draftThreads.length + 1)];
   return jsonResponse({ count: value.length, value });
 }
 
@@ -65,7 +67,7 @@ function draftResponse(request: FakeRequest): FakeResponse | null {
   const pullRequestId = Number(match.groups?.id);
   return match.groups?.threads === undefined
     ? jsonResponse({ creationDate: inventedCreationDate(pullRequestId), status: "active" })
-    : draftThreadsResponse(pullRequestId);
+    : listThreadsResponse(pullRequestId);
 }
 
 /** A listed pull request's draft state, with the flips the actions made. */
@@ -97,7 +99,7 @@ function draftPillScript(page: string): string {
 const draftActions: FakeSiteAction[] = [
   {
     description:
-      "Moves a listed pull request into draft, or publishes it again. The list page reloads itself.",
+      "Moves a listed pull request into draft, or publishes it again. The list refreshes on its next check.",
     example: "pullRequestId=1002",
     name: "toggle-draft",
     run: toggleDraft,

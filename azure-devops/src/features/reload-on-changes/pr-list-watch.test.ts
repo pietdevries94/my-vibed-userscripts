@@ -1,4 +1,5 @@
 import type { PullRequestListPage } from "../../pull-requests/pull-request-link.ts";
+import type { PullRequestThread } from "../../pull-requests/review-requests.ts";
 import type { PullRequestsResponse } from "../../core/ado-client.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,6 +13,7 @@ const ACTIVE_LIST: PullRequestListPage = {
 
 test("each list and tab is its own page", () => {
   const client = {
+    getPullRequestThreads: async (): Promise<PullRequestThread[]> => [],
     getPullRequests: async (): Promise<PullRequestsResponse> => ({
       pullRequests: [],
       retryAfterSeconds: null,
@@ -27,6 +29,7 @@ test("compares the fetched list with the pull requests on screen", async () => {
   let title = "Title";
   const requestedLists: PullRequestListPage[] = [];
   const client = {
+    getPullRequestThreads: async (): Promise<PullRequestThread[]> => [],
     async getPullRequests(listPage: PullRequestListPage): Promise<PullRequestsResponse> {
       requestedLists.push(listPage);
       return {
@@ -54,4 +57,24 @@ test("compares the fetched list with the pull requests on screen", async () => {
   );
   onScreenIds = [1, 2];
   assert.equal(page.hasChanged(loaded.snapshot, current.snapshot), true);
+});
+
+test("a new comment on a pull request on screen is a change", async () => {
+  const threads: PullRequestThread[] = [];
+  const client = {
+    getPullRequestThreads: async (): Promise<PullRequestThread[]> => [...threads],
+    getPullRequests: async (): Promise<PullRequestsResponse> => ({
+      pullRequests: [
+        { pullRequestId: 1, repository: { name: "repo", project: { name: "project" } } },
+      ],
+      retryAfterSeconds: null,
+    }),
+  };
+  const page = watchPullRequestList(client, ACTIVE_LIST, () => [1]);
+  const shown = await page.fetchSnapshot();
+
+  threads.push({ comments: [{ commentType: "text" }], id: 1 });
+  const current = await page.fetchSnapshot();
+
+  assert.equal(page.hasChanged(shown.snapshot, current.snapshot), true);
 });

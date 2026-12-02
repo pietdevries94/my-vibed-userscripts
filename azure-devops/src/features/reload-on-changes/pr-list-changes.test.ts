@@ -95,3 +95,16 @@ test("a reviewer that became required is a change", () => {
   });
   assert.equal(changed([pullRequest(1)], [nowRequired], [1]), true);
 });
+
+test("a changed comment count of a pull request on screen is a change", () => {
+  const before = snapshotOf([pullRequest(1)], new Map([[1, { active: 0, total: 2 }]]));
+  const after = snapshotOf([pullRequest(1)], new Map([[1, { active: 1, total: 3 }]]));
+  assert.equal(hasListChanged(before, after, [1]), true);
+  assert.equal(hasListChanged(before, after, []), false, "not on screen");
+});
+
+test("a comment count that was not known before is not a change", () => {
+  const before = snapshotOf([pullRequest(1)]);
+  const after = snapshotOf([pullRequest(1)], new Map([[1, { active: 0, total: 2 }]]));
+  assert.equal(hasListChanged(before, after, [1]), false);
+});

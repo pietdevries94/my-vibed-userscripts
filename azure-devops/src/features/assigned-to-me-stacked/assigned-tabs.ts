@@ -1,5 +1,5 @@
 // Which of the pull requests assigned to me each tab of the "Assigned to me" card holds: it goes by my vote.
-import type { CommentCount } from "./comment-count.ts";
+import type { CommentCount } from "../../pull-requests/comment-count.ts";
 import type { ListedPullRequest } from "../reload-on-changes/pr-list-changes.ts";
 import type { Reviewer } from "../../pull-requests/reviewers.ts";
 

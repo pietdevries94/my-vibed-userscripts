@@ -2,10 +2,14 @@ import { hasListChanged, snapshotOf } from "./pr-list-changes.ts";
 import type { AdoClient } from "../../core/ado-client.ts";
 import type { PullRequestListSnapshot } from "./pr-list-changes.ts";
 import type { WatchedPage } from "./page-refresher.ts";
+import { fetchCommentCounts } from "./comment-counts.ts";
 
 type InboxClient = Pick<
   AdoClient,
-  "getAuthenticatedUserId" | "getPullRequestsAssignedTo" | "getPullRequestsCreatedBy"
+  | "getAuthenticatedUserId"
+  | "getPullRequestThreads"
+  | "getPullRequestsAssignedTo"
+  | "getPullRequestsCreatedBy"
 >;
 
 /** The longest wait Azure DevOps asked for, or null when it asked for none. */
@@ -16,7 +20,7 @@ function longestWait(waits: (number | null)[]): number | null {
 
 /**
  * Watches the pull request inbox: the pull requests assigned to the user and those the user
- * created, across the organisation.
+ * created, across the organisation, comments included.
  */
 export function watchPullRequestInbox(
   client: InboxClient,
@@ -32,9 +36,15 @@ export function watchPullRequestInbox(
         client.getPullRequestsAssignedTo(userId, null),
         client.getPullRequestsCreatedBy(userId),
       ]);
+      const pullRequests = [...assigned.pullRequests, ...created.pullRequests];
+      const commentCounts = await fetchCommentCounts(
+        client,
+        pullRequests,
+        onScreenPullRequestIds(),
+      );
       return {
         retryAfterSeconds: longestWait([assigned.retryAfterSeconds, created.retryAfterSeconds]),
-        snapshot: snapshotOf([...assigned.pullRequests, ...created.pullRequests]),
+        snapshot: snapshotOf(pullRequests, commentCounts),
       };
     },
     hasChanged: (shown, current) => hasListChanged(shown, current, onScreenPullRequestIds()),

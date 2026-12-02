@@ -1,24 +1,8 @@
 // The comment count of a built row, as Azure DevOps shows it on its own rows: the number of
 // comment threads, or "2/5" with a warning icon while 2 of the 5 are still active.
-import type { PullRequestThread, ReviewRequests } from "../../pull-requests/review-requests.ts";
-
-interface CommentCount {
-  active: number;
-  total: number;
-}
-
-const TEXT_COMMENT_TYPE = "text";
-const ACTIVE_STATUSES = new Set(["active", "pending"]);
-
-function countComments(threads: PullRequestThread[]): CommentCount {
-  const commentThreads = threads.filter(
-    ({ comments, isDeleted }) =>
-      isDeleted !== true &&
-      (comments ?? []).some(({ commentType }) => commentType === TEXT_COMMENT_TYPE),
-  );
-  const active = commentThreads.filter(({ status }) => ACTIVE_STATUSES.has(status ?? "")).length;
-  return { active, total: commentThreads.length };
-}
+import type { CommentCount } from "../../pull-requests/comment-count.ts";
+import type { ReviewRequests } from "../../pull-requests/review-requests.ts";
+import { countComments } from "../../pull-requests/comment-count.ts";
 
 /** The site's icon before the count: a warning while threads are active, else a feed. */
 function createCommentIcon(document: Document, hasActive: boolean): HTMLElement {
@@ -96,5 +80,4 @@ async function withComments<Listed extends ThreadsOwner>(
   );
 }
 
-export type { CommentCount };
-export { countComments, createCommentCount, showCommentCount, withComments };
+export { createCommentCount, showCommentCount, withComments };

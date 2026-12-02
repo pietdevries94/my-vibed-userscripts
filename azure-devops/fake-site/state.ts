@@ -1,5 +1,6 @@
 // What the fake site's actions change, on top of the captured pages: build statuses,
 // pull request changes and required reviewers.
+import { addedCommentThreads, commentActions } from "./list-comments.ts";
 import { currentIsDraft, draftActions, draftChanges } from "./drafts.ts";
 import { overviewVariantActions, resetOverviewVariants } from "./overview-variants.ts";
 import { resetStarredReviewers, starredReviewerActions } from "./starred-reviewers.ts";
@@ -133,7 +134,13 @@ function toggleRequiredReviewer(query: URLSearchParams): unknown {
 }
 
 function reset(): unknown {
-  for (const changes of [buildStatuses, draftChanges, pullRequestRevisions, requiredReviewers]) {
+  for (const changes of [
+    addedCommentThreads,
+    buildStatuses,
+    draftChanges,
+    pullRequestRevisions,
+    requiredReviewers,
+  ]) {
     changes.clear();
   }
   addedReviewers.length = 0;
@@ -169,6 +176,7 @@ function pullRequestListActions(): FakeSiteAction[] {
       run: toggleRequiredReviewer,
     },
     ...draftActions,
+    ...commentActions,
   ];
 }
 
