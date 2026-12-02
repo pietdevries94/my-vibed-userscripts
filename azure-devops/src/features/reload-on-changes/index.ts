@@ -8,7 +8,7 @@ import { watchPullRequestInbox } from "./pr-inbox-watch.ts";
 import { watchPullRequestList } from "./pr-list-watch.ts";
 
 const reloadOnChanges: Feature = {
-  change: { kind: "updated", version: "1.33.3" },
+  change: { kind: "updated", version: "1.34.0" },
   description:
     "The pull request inbox and lists load again when something changes on the server, comments included, through Azure DevOps's own link to the page. Waits while you type.",
   // The id predates the in-place refresh. It stays: it keeps the owner's on/off choice.
