@@ -1,4 +1,4 @@
-import { dataProviderShapes, jsonShape } from "./capture-page-load.ts";
+import { dataProviderShapes, jsonShape, requestShape } from "./capture-page-load.ts";
 import { JSDOM } from "jsdom";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -47,4 +47,26 @@ test("the data providers the page carries, by id, as shapes", () => {
 
 test("a page without data providers has none", () => {
   assert.deepEqual(dataProviderShapes(new JSDOM("<p></p>").window.document), {});
+});
+
+test("a request's shape keeps route words and query names, never a name, an id or a value", () => {
+  const origin = "https://example.test";
+  assert.equal(
+    requestShape(
+      `${origin}/my-org/Ledger%20Works/_apis/git/repositories/ledger-api/pullRequests/4711/threads?api-version=7.1`,
+      origin,
+    ),
+    "page-origin/x/x/_apis/git/repositories/x/pullRequests/x/threads?api-version=7.1",
+  );
+  assert.equal(
+    requestShape(`${origin}/my-org/_apis/wit/workitems?ids=4711&fields=System.Title`, origin),
+    "page-origin/x/_apis/wit/workitems?ids=x&fields=x",
+  );
+  assert.equal(
+    requestShape(
+      "https://other.test/my-org/_apis/Contribution/HierarchyQuery/project/Ledger",
+      origin,
+    ),
+    "other-origin/x/_apis/Contribution/HierarchyQuery/project/x",
+  );
 });

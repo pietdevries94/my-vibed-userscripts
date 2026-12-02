@@ -1,11 +1,47 @@
 // How Azure DevOps loads a pull request list: the shapes of the requests it sent and of the
 // data providers in the page, without a single value. Dev file only.
-import { urlShape } from "./capture-theme-watch.ts";
-
 /** Keys made of words, such as `commentCount`. Ids, numbers and names with spaces are not. */
 const KEPT_KEY = /^[A-Za-z_$][\w$.-]{0,80}$/u;
 const MAX_DEPTH = 6;
 const LOAD_INITIATORS = new Set(["fetch", "xmlhttprequest"]);
+/** Route words of the REST API. Every other path segment can be a name or an id. */
+const ROUTE_WORDS = new Set([
+  "",
+  "_apis",
+  "Contribution",
+  "HierarchyQuery",
+  "connectionData",
+  "customerintelligence",
+  "Events",
+  "evaluations",
+  "git",
+  "policy",
+  "project",
+  "projects",
+  "pullRequests",
+  "pullrequests",
+  "Recommendation",
+  "Recommendations",
+  "repositories",
+  "suggestions",
+  "threads",
+  "wit",
+  "workitems",
+]);
+
+/** A request's shape: route words stay, names, ids and query values become "x", api-version stays. */
+function requestShape(url: string, pageOrigin: string): string {
+  const parsed = new URL(url);
+  const origin = parsed.origin === pageOrigin ? "page-origin" : "other-origin";
+  const path = parsed.pathname
+    .split("/")
+    .map((segment) => (ROUTE_WORDS.has(segment) ? segment : "x"))
+    .join("/");
+  const query = [...parsed.searchParams]
+    .map(([name, value]) => `${name}=${name === "api-version" ? value : "x"}`)
+    .join("&");
+  return `${origin}${path}${query === "" ? "" : `?${query}`}`;
+}
 
 /** The shape of an object: its keys, with "x" for the others, and the shape of each value. */
 function objectShape(value: object, depth: number): Record<string, unknown> {
@@ -54,8 +90,8 @@ function loadRequestShapes(): string[] {
       (entry) =>
         entry instanceof PerformanceResourceTiming && LOAD_INITIATORS.has(entry.initiatorType),
     )
-    .map((entry) => urlShape(entry.name));
+    .map((entry) => requestShape(entry.name, location.origin));
   return [...new Set(shapes)];
 }
 
-export { dataProviderShapes, jsonShape, loadRequestShapes };
+export { dataProviderShapes, jsonShape, loadRequestShapes, requestShape };
